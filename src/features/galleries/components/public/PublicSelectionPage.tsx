@@ -291,10 +291,14 @@ export function PublicSelectionPage() {
     const emLiberacao = ordenarPorNumero(
       data.midias.filter((midia) => !midia.disponivelParaDownload),
     )
-    const total = data.fotosSelecionadas + data.videosSelecionados
+    const total = data.fotosSelecionadas + videos.length
     const liberadas = data.fotosLiberadas + data.videosLiberados
     const percentual = total > 0 ? Math.round((liberadas / total) * 100) : 0
     const aguardandoPagamento = data.fase === 'aguardando_pagamento'
+    // O ZIP continua sendo o pacote das fotos da selecao; videos baixam
+    // individualmente e ficam de fora enquanto houver extras pendentes.
+    const podeBaixarZip =
+      !aguardandoPagamento && disponiveis.some((midia) => midia.tipo === 'foto')
 
     return (
       <PublicGalleryShell
@@ -410,17 +414,19 @@ export function PublicSelectionPage() {
                   Disponíveis para baixar ({disponiveis.length})
                 </h2>
                 <p className="mt-1 text-xs text-[#7A6A59]">
-                  Baixe individualmente ou tudo de uma vez em ZIP.
+                  Baixe cada mídia individualmente; o ZIP reúne as fotos liberadas.
                 </p>
               </div>
-              <Button
-                onClick={() => void baixarZip()}
-                disabled={baixandoZip}
-                className="bg-[#2B241D] hover:bg-[#40352B] active:bg-[#1F1914]"
-              >
-                <Download className="size-4" />
-                {baixandoZip ? 'Preparando…' : 'Baixar todas (.zip)'}
-              </Button>
+              {podeBaixarZip ? (
+                <Button
+                  onClick={() => void baixarZip()}
+                  disabled={baixandoZip}
+                  className="bg-[#2B241D] hover:bg-[#40352B] active:bg-[#1F1914]"
+                >
+                  <Download className="size-4" />
+                  {baixandoZip ? 'Preparando…' : 'Baixar fotos (.zip)'}
+                </Button>
+              ) : null}
             </div>
             <div className="mt-5">
               <PublicMediaGrid
@@ -615,21 +621,29 @@ export function PublicSelectionPage() {
                 Movimento
               </p>
               <h2 className="mt-1 font-display text-2xl text-[#2B241D]">
-                Vídeos ({videoIds.size} selecionados)
+                {videosInclusos > 0
+                  ? `Vídeos (${videoIds.size} selecionados)`
+                  : 'Vídeos'}
               </h2>
-              {videosInclusos > 0 ? (
-                <p className="mt-1 text-xs leading-relaxed text-[#7A6A59]">
-                  Opcional — selecione até {videosInclusos}{' '}
-                  {videosInclusos === 1 ? 'vídeo' : 'vídeos'}.
-                </p>
-              ) : null}
+              <p className="mt-1 text-xs leading-relaxed text-[#7A6A59]">
+                {videosInclusos > 0
+                  ? `Opcional — selecione até ${videosInclusos} ${
+                      videosInclusos === 1 ? 'vídeo' : 'vídeos'
+                    }. O download já está liberado.`
+                  : 'Já editado — disponível para download desde já.'}
+              </p>
             </div>
             <div className="mt-5">
               <PublicMediaGrid
                 midias={videos}
-                selectedIds={videoIds}
+                selectedIds={videosInclusos > 0 ? videoIds : undefined}
                 lockedIds={entregues}
-                onToggle={(id) => setVideoIds((atual) => toggle(atual, id))}
+                onToggle={
+                  videosInclusos > 0
+                    ? (id) => setVideoIds((atual) => toggle(atual, id))
+                    : undefined
+                }
+                onDownload={(midia) => void baixarMidia(midia)}
                 onZoom={abrirMidia}
               />
             </div>
@@ -715,11 +729,19 @@ export function PublicSelectionPage() {
         <PublicPhotoViewer
           midias={viewerMidias}
           initialIndex={viewer.index}
-          selectedIds={viewer.tipo === 'video' ? videoIds : fotoIds}
+          selectedIds={
+            viewer.tipo === 'video'
+              ? videosInclusos > 0
+                ? videoIds
+                : undefined
+              : fotoIds
+          }
           lockedIds={entregues}
           onToggle={
             viewer.tipo === 'video'
-              ? (id) => setVideoIds((atual) => toggle(atual, id))
+              ? videosInclusos > 0
+                ? (id) => setVideoIds((atual) => toggle(atual, id))
+                : undefined
               : (id) => setFotoIds((atual) => toggle(atual, id))
           }
           onClose={() => setViewer(null)}

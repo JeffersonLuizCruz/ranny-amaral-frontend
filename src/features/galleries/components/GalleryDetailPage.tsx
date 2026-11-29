@@ -206,11 +206,14 @@ export function GalleryDetailPage() {
       ? midia.processamentoStatus === 'disponivel'
       : Boolean(midia.editadaDisponivel || galeria.rawLiberado)
   }
+  // Video ja e entregue como original e fica baixavel sem `liberadaEm`.
+  const midiaLiberada = (midia: MidiaGaleria) =>
+    Boolean(midia.liberadaEm || midia.disponivelParaDownload)
   const aguardandoFinal = selecionadasMidias.filter((midia) => !midiaPronta(midia))
   const filaEdicao = aguardandoFinal.filter((midia) => midia.finalidade !== 'pronta')
   const emProcessamento = aguardandoFinal.filter((midia) => midia.finalidade === 'pronta')
   const prontas = selecionadasMidias.filter(midiaPronta)
-  const liberadas = selecionadasMidias.filter((midia) => midia.liberadaEm)
+  const liberadas = selecionadasMidias.filter(midiaLiberada)
   const midiasNaoProntas = aguardandoFinal
   const fotosParaEditar = filaEdicao.filter((midia) => midia.tipo === 'foto')
   const fotosProntas = fotosSelecionadas.filter(midiaPronta)
@@ -218,7 +221,7 @@ export function GalleryDetailPage() {
     (midia) => midia.finalidade !== 'pronta' && !midiaPronta(midia),
   )
   const midiasProntas = midias.filter(midiaPronta)
-  const midiasLiberadas = midias.filter((midia) => midia.liberadaEm)
+  const midiasLiberadas = midias.filter(midiaLiberada)
   const midiasFiltradas =
     filtroMidias === 'edicao'
       ? midiasParaEdicao
@@ -545,7 +548,6 @@ export function GalleryDetailPage() {
                     finalidade="edicao"
                     tipo="video"
                     accept={VIDEO_ACCEPT}
-                    disabled={(galeria.videosInclusos ?? 0) <= 0}
                   />
                   <GalleryMediaUploader
                     galleryId={galeria.id}
@@ -574,9 +576,9 @@ export function GalleryDetailPage() {
           </div>
 
           {podeEditarMidias && (galeria.videosInclusos ?? 0) <= 0 ? (
-            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[11px] text-amber-800 ring-1 ring-amber-200">
-              Esta galeria não tem vídeo incluso no pacote; o envio de vídeo está
-              desabilitado.
+            <p className="mt-2 rounded-xl bg-canvas/70 px-3 py-2 text-[11px] text-muted ring-1 ring-line">
+              O pacote não inclui vídeo, mas você pode enviar mesmo assim. O vídeo
+              é entregue como original, já editado.
             </p>
           ) : null}
 

@@ -71,6 +71,13 @@ export function PublicPhotoViewer({
   const isVideo = midia?.tipo === 'video'
   const selected = midia ? (selectedIds?.has(midia.id) ?? false) : false
   const locked = midia ? (lockedIds?.has(midia.id) ?? false) : false
+  // Foto final (editada ou PRONTA) usa previa limpa, sem marca nem overlay.
+  const previaFinal = Boolean(
+    midia &&
+      !isVideo &&
+      (midia.finalidade === 'pronta' || midia.editadaDisponivel),
+  )
+  const semOverlay = Boolean(isVideo || midia?.previaMarcada || previaFinal)
 
   useEffect(() => {
     previousFocus.current = document.activeElement as HTMLElement | null
@@ -341,7 +348,7 @@ export function PublicPhotoViewer({
             <p className="text-sm text-white/70">Prévia indisponível.</p>
           )}
 
-          {watermark && !midia.previaMarcada && !isVideo ? (
+          {watermark && !semOverlay ? (
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden"

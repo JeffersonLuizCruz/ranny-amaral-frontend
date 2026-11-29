@@ -114,8 +114,9 @@ aguardando_upload → em_selecao → selecao_enviada → em_edicao → entregue
   o arquivo no ZIP de edição.
 - Fotos: o cliente precisa selecionar pelo menos a quantidade inclusa, sem máximo.
 - Vídeos: opcionais, até a quantidade inclusa; não há vídeo extra. O detalhe do staff tem botões
-  separados **Enviar fotos** e **Enviar vídeo**; sem vídeo incluso no pacote, o envio de vídeo fica
-  desabilitado.
+  separados **Enviar fotos** e **Enviar vídeo**; o envio é permitido mesmo sem vídeo incluso no
+  pacote. O vídeo é entregue como original e já fica baixável no link público, sem depender de
+  seleção, liberação ou extras.
 - O staff pode remover fotos individualmente ou com **Remover todas as fotos (N)** enquanto a galeria
   está em `aguardando_upload`/`em_selecao`. O lote pede confirmação digitando `REMOVER`, apaga as
   versões editadas e derivados e não afeta os vídeos.
@@ -143,9 +144,9 @@ aguardando_upload → em_selecao → selecao_enviada → em_edicao → entregue
 - A entrega é **progressiva**: cada mídia liberada aparece em “Disponíveis” e as demais em “Em liberação”.
   Na seleção, o cliente vê os grupos “Para edição” e “Prontas para baixar”; na entrega, o backend resolve a
   melhor versão sem expor os rótulos técnicos “editada” ou “RAW”.
-- **Marca d'água:** todas as prévias de fotos publicadas usam um derivado com o nome do estúdio aplicado
-  na imagem. O download entrega sempre o arquivo limpo. Fotos já editadas ficam disponíveis sem marca
-  logo após a seleção (e a quitação dos extras, se houver).
+- **Marca d'água:** fotos ainda em edição usam uma prévia com o nome do estúdio aplicado na imagem.
+  Fotos finais (versão editada enviada ou já publicadas como prontas) usam prévia limpa, sem marca.
+  O download entrega sempre o arquivo limpo.
 - O staff pode liberar em lote, revogar uma liberação e finalizar a entrega; o link único é renovado por 90 dias.
 - A entrega baixa as mídias disponíveis, individualmente ou em **ZIP streaming**.
 

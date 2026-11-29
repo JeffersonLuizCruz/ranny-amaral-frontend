@@ -92,6 +92,10 @@ function PublicMediaCard({
     midia.thumbUrl ?? midia.webUrl ?? midia.editadaUrl ?? midia.originalUrl ?? null
   const videoUrl = midia.originalUrl ?? midia.webUrl ?? midia.thumbUrl ?? null
   const numeroVisivel = numerarFotos && midia.tipo === 'foto'
+  // Foto final (editada ou PRONTA) usa previa limpa, sem marca nem overlay.
+  const previaFinal =
+    !isVideo && (midia.finalidade === 'pronta' || midia.editadaDisponivel)
+  const semOverlay = Boolean(isVideo || midia.previaMarcada || previaFinal)
   const rotulo = isVideo
     ? 'vídeo'
     : `foto ${formatarNumeroFoto(midia.numero)}`
@@ -173,7 +177,7 @@ function PublicMediaCard({
             className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#1F1712]/35 to-transparent"
           />
 
-          {watermark && !midia.previaMarcada ? (
+          {watermark && !semOverlay ? (
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden"

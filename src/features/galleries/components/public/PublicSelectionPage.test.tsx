@@ -1,14 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { consultarGaleriaPublica } = vi.hoisted(() => ({
+const { consultarGaleriaPublica, baixarMidiaPublica } = vi.hoisted(() => ({
   consultarGaleriaPublica: vi.fn(),
+  baixarMidiaPublica: vi.fn(),
 }))
 
 vi.mock('@/features/galleries/api/galeriasApi', () => ({
   consultarGaleriaPublica,
+  baixarMidiaPublica,
   enviarSelecaoPublica: vi.fn(),
+  validarZipPublico: vi.fn(),
+  urlZipPublico: vi.fn(),
   toExtras: vi.fn(),
 }))
 
@@ -218,6 +222,52 @@ describe('PublicSelectionPage', () => {
       screen.getByText('1 de 1 foto · sem vídeos nesta galeria'),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enviar seleção' })).not.toBeDisabled()
+  })
+
+  it('baixa o vídeo já na seleção, mesmo sem vídeo incluso no pacote', async () => {
+    baixarMidiaPublica.mockResolvedValue({
+      url: 'https://storage/video.mp4',
+      expiraEm: '2026-12-01T00:00:00.000Z',
+      nomeArquivo: 'video.mp4',
+    })
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {})
+
+    consultarGaleriaPublica.mockResolvedValue({
+      ...estadoPublico,
+      link: {
+        id: 'l1',
+        tipo: 'selecao',
+        token: 'tok-1',
+        status: 'ativo',
+        expiraEm: '2026-12-01T00:00:00.000Z',
+        visualizadaEm: null,
+        protocolo: null,
+      },
+      galeria: { ...galeria, videosInclusos: 0, videosDisponiveis: 1 },
+      midias: [midia, videoMidia],
+      selecao: undefined,
+      extras: undefined,
+      entregaDisponivel: false,
+    })
+
+    renderPage()
+
+    expect(
+      await screen.findByText('Já editado — disponível para download desde já.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByLabelText('Selecionar vídeo')).not.toBeInTheDocument()
+    expect(
+      screen.getByText('0 de 1 foto · 1 vídeo para download'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText('Baixar video.mp4'))
+
+    await waitFor(() =>
+      expect(baixarMidiaPublica).toHaveBeenCalledWith('tok-1', 'v1'),
+    )
+    click.mockRestore()
   })
 
   it('bloqueia envio com mais vídeos do que o incluso', async () => {

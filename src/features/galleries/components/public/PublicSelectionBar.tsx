@@ -42,7 +42,15 @@ export function PublicSelectionBar({
             {fotosSelecionadas} de {fotosInclusas}{' '}
             {fotosInclusas === 1 ? 'foto' : 'fotos'}
             {videosInclusos === 0 ? (
-              <> · {videosSelecionados}/0 vídeos</>
+              videosDisponiveis > 0 ? (
+                <>
+                  {' '}
+                  · {videosDisponiveis}{' '}
+                  {videosDisponiveis === 1 ? 'vídeo' : 'vídeos'} para download
+                </>
+              ) : (
+                <> · {videosSelecionados}/0 vídeos</>
+              )
             ) : videosDisponiveis === 0 ? (
               <> · sem vídeos nesta galeria</>
             ) : (

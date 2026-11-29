@@ -34,4 +34,58 @@ describe('PublicMediaGrid', () => {
     fireEvent(imagem, arrastar)
     expect(arrastar.defaultPrevented).toBe(true)
   })
+
+  it('não aplica overlay de marca em foto final', () => {
+    const final = {
+      ...midia,
+      previaMarcada: false,
+      editadaDisponivel: true,
+    } as MidiaGaleria
+
+    render(
+      <PublicMediaGrid
+        midias={[final]}
+        watermark
+        watermarkText="Estúdio Teste"
+      />,
+    )
+
+    expect(screen.queryByText('Estúdio Teste')).not.toBeInTheDocument()
+  })
+
+  it('aplica overlay de marca em foto ainda em edição', () => {
+    const emEdicao = {
+      ...midia,
+      previaMarcada: false,
+      editadaDisponivel: false,
+    } as MidiaGaleria
+
+    render(
+      <PublicMediaGrid
+        midias={[emEdicao]}
+        watermark
+        watermarkText="Estúdio Teste"
+      />,
+    )
+
+    expect(screen.getByText('Estúdio Teste')).toBeInTheDocument()
+  })
+
+  it('não aplica overlay de marca em vídeo', () => {
+    const video = {
+      ...midia,
+      tipo: 'video',
+      previaMarcada: false,
+    } as MidiaGaleria
+
+    render(
+      <PublicMediaGrid
+        midias={[video]}
+        watermark
+        watermarkText="Estúdio Teste"
+      />,
+    )
+
+    expect(screen.queryByText('Estúdio Teste')).not.toBeInTheDocument()
+  })
 })

@@ -686,7 +686,7 @@ describe('GalleryDetailPage', () => {
     expect(addToast).toHaveBeenCalledWith('2 foto(s) removida(s) (2 KB liberados).')
   })
 
-  it('desabilita o envio de vídeo quando a galeria não tem vídeo incluso', () => {
+  it('permite enviar vídeo mesmo quando a galeria não tem vídeo incluso', () => {
     Object.assign(mockState, {
       galeriaAtual: {
         galeria: galeria({ status: 'em_selecao', videosInclusos: 0 }),
@@ -698,10 +698,13 @@ describe('GalleryDetailPage', () => {
 
     renderPage()
 
-    expect(screen.getByRole('button', { name: 'Enviar vídeo' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Enviar vídeo' })).not.toBeDisabled()
     expect(
-      screen.getByText(/Esta galeria não tem vídeo incluso/),
+      screen.getByText(/você pode enviar mesmo assim/),
     ).toBeInTheDocument()
+    expect(
+      screen.queryByText(/envio de vídeo está desabilitado/),
+    ).not.toBeInTheDocument()
   })
 
   it('não mostra remoção em lote fora dos status editáveis', () => {

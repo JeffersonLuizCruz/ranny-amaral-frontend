@@ -60,6 +60,26 @@ describe('PublicPhotoViewer', () => {
     expect(onToggle).toHaveBeenCalledWith('m1')
   })
 
+  it('não aplica overlay de marca em foto final', () => {
+    renderViewer({
+      midias: [midia({ editadaDisponivel: true, previaMarcada: false })],
+      watermark: true,
+      watermarkText: 'Estúdio Teste',
+    })
+
+    expect(screen.queryByText('Estúdio Teste')).not.toBeInTheDocument()
+  })
+
+  it('aplica overlay de marca em foto ainda em edição', () => {
+    renderViewer({
+      midias: [midia({ editadaDisponivel: false, previaMarcada: false })],
+      watermark: true,
+      watermarkText: 'Estúdio Teste',
+    })
+
+    expect(screen.getByText('Estúdio Teste')).toBeInTheDocument()
+  })
+
   it('navega entre as fotos e fecha', () => {
     const { onClose } = renderViewer()
 
