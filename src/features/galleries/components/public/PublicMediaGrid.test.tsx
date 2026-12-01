@@ -35,7 +35,7 @@ describe('PublicMediaGrid', () => {
     expect(arrastar.defaultPrevented).toBe(true)
   })
 
-  it('não aplica overlay de marca em foto final', () => {
+  it('não aplica overlay de marca em foto final editada', () => {
     const final = {
       ...midia,
       previaMarcada: false,
@@ -45,6 +45,66 @@ describe('PublicMediaGrid', () => {
     render(
       <PublicMediaGrid
         midias={[final]}
+        watermark
+        watermarkText="Estúdio Teste"
+      />,
+    )
+
+    expect(screen.queryByText('Estúdio Teste')).not.toBeInTheDocument()
+  })
+
+  it('aplica overlay de marca em foto pronta ainda não liberada', () => {
+    const pronta = {
+      ...midia,
+      finalidade: 'pronta',
+      previaMarcada: false,
+      editadaDisponivel: false,
+      disponivelParaDownload: false,
+    } as MidiaGaleria
+
+    render(
+      <PublicMediaGrid
+        midias={[pronta]}
+        watermark
+        watermarkText="Estúdio Teste"
+      />,
+    )
+
+    expect(screen.getByText('Estúdio Teste')).toBeInTheDocument()
+  })
+
+  it('não aplica overlay de marca em foto pronta já marcada pelo backend', () => {
+    const pronta = {
+      ...midia,
+      finalidade: 'pronta',
+      previaMarcada: true,
+      editadaDisponivel: false,
+      disponivelParaDownload: true,
+    } as MidiaGaleria
+
+    render(
+      <PublicMediaGrid
+        midias={[pronta]}
+        watermark
+        watermarkText="Estúdio Teste"
+      />,
+    )
+
+    expect(screen.queryByText('Estúdio Teste')).not.toBeInTheDocument()
+  })
+
+  it('não aplica overlay de marca em foto pronta liberada', () => {
+    const pronta = {
+      ...midia,
+      finalidade: 'pronta',
+      previaMarcada: false,
+      editadaDisponivel: false,
+      disponivelParaDownload: true,
+    } as MidiaGaleria
+
+    render(
+      <PublicMediaGrid
+        midias={[pronta]}
         watermark
         watermarkText="Estúdio Teste"
       />,
@@ -87,5 +147,31 @@ describe('PublicMediaGrid', () => {
     )
 
     expect(screen.queryByText('Estúdio Teste')).not.toBeInTheDocument()
+  })
+
+  it('reflete a seleção no aria-pressed do card', () => {
+    const { rerender } = render(
+      <PublicMediaGrid
+        midias={[midia]}
+        selectedIds={new Set()}
+        onToggle={vi.fn()}
+      />,
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'Selecionar foto 001' }),
+    ).toHaveAttribute('aria-pressed', 'false')
+
+    rerender(
+      <PublicMediaGrid
+        midias={[midia]}
+        selectedIds={new Set(['m1'])}
+        onToggle={vi.fn()}
+      />,
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'Remover foto 001' }),
+    ).toHaveAttribute('aria-pressed', 'true')
   })
 })

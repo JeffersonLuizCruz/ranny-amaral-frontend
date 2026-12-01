@@ -50,6 +50,7 @@ export function PublicConfirmDialog({
       title="Confirmar seleção"
       description="Revise os detalhes antes de enviar para o estúdio."
       className="rounded-[1.75rem]"
+      tone="warm"
     >
       <div className="space-y-5">
         <div className="grid grid-cols-3 gap-2 text-center">
@@ -58,27 +59,27 @@ export function PublicConfirmDialog({
           <Resumo rotulo="Extras" valor={extras} />
         </div>
 
-        <div className="rounded-2xl border border-[#E7DCCD] bg-[#FBF7F2] p-4 text-xs leading-relaxed text-[#7A6A59]">
+        <div className="rounded-2xl border border-[var(--gallery-line)] bg-[var(--gallery-canvas)] p-4 text-xs leading-relaxed text-[var(--gallery-muted)]">
           <p>
             {fotosSelecionaveis !== undefined &&
             fotosProntasInclusas !== undefined ? (
               <>
                 Pacote:{' '}
-                <strong className="text-[#2B241D]">{fotosSelecionaveis}</strong>{' '}
+                <strong className="text-[var(--gallery-ink)]">{fotosSelecionaveis}</strong>{' '}
                 {fotosSelecionaveis === 1 ? 'foto' : 'fotos'} para edição +{' '}
-                <strong className="text-[#2B241D]">{fotosProntasInclusas}</strong>{' '}
+                <strong className="text-[var(--gallery-ink)]">{fotosProntasInclusas}</strong>{' '}
                 já editada{fotosProntasInclusas === 1 ? '' : 's'} para baixar.
               </>
             ) : (
               <>
-                Pacote: <strong className="text-[#2B241D]">{fotosInclusas}</strong>{' '}
+                Pacote: <strong className="text-[var(--gallery-ink)]">{fotosInclusas}</strong>{' '}
                 {fotosInclusas === 1 ? 'foto' : 'fotos'}
               </>
             )}
             {videosInclusos > 0 ? (
               <>
                 {' '}e até{' '}
-                <strong className="text-[#2B241D]">{videosInclusos}</strong>{' '}
+                <strong className="text-[var(--gallery-ink)]">{videosInclusos}</strong>{' '}
                 {videosInclusos === 1 ? 'vídeo incluso' : 'vídeos inclusos'}.
                 O vídeo é opcional.
               </>
@@ -119,7 +120,7 @@ export function PublicConfirmDialog({
           ) : null}
         </div>
 
-        <p className="text-[11px] leading-relaxed text-[#8A7863]">
+        <p className="text-[11px] leading-relaxed text-[var(--gallery-subtle)]">
           Mídias já entregues continuam obrigatórias e não podem ser trocadas.
         </p>
 
@@ -130,7 +131,7 @@ export function PublicConfirmDialog({
           <Button
             onClick={onConfirm}
             disabled={enviando}
-            className="bg-[#2B241D] hover:bg-[#40352B] active:bg-[#1F1914]"
+            className="bg-[#2B241D] transition-[scale,background-color] duration-150 ease-out-strong hover:bg-[#40352B] active:scale-[0.98] active:bg-[#1F1914]"
           >
             <CheckCircle2 className="size-4" />
             {enviando ? 'Enviando…' : 'Confirmar envio'}
@@ -143,11 +144,13 @@ export function PublicConfirmDialog({
 
 function Resumo({ rotulo, valor }: { rotulo: string; valor: number }) {
   return (
-    <div className="rounded-xl border border-[#E7DCCD] bg-white/70 px-2 py-3">
-      <p className="text-[9px] uppercase tracking-[0.2em] text-[#A08B72]">
+    <div className="rounded-xl border border-[var(--gallery-line)] bg-[var(--gallery-surface)] px-2 py-3">
+      <p className="text-[9px] uppercase tracking-[0.2em] text-[var(--gallery-subtle)]">
         {rotulo}
       </p>
-      <p className="mt-1 font-display text-2xl text-[#2B241D]">{valor}</p>
+      <p className="mt-1 font-display text-2xl tabular-nums text-[var(--gallery-ink)]">
+        {valor}
+      </p>
     </div>
   )
 }

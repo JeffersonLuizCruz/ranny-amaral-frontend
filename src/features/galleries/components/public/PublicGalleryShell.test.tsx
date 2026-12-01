@@ -20,4 +20,30 @@ describe('PublicGalleryShell', () => {
         ?.getAttribute('content'),
     ).toBe('noindex, nofollow, noarchive')
   })
+
+  it('mostra a fase atual no header', () => {
+    render(
+      <PublicGalleryShell studioName="Estúdio Teste" phase="selecao">
+        <p>Conteúdo</p>
+      </PublicGalleryShell>,
+    )
+
+    expect(screen.getByText('Seleção aberta')).toBeInTheDocument()
+    expect(screen.getByText('Área do cliente')).toBeInTheDocument()
+  })
+
+  it('renderiza a barra inferior fora do main', () => {
+    render(
+      <PublicGalleryShell
+        studioName="Estúdio Teste"
+        bottomBar={<div data-testid="barra-inferior">Barra</div>}
+      >
+        <p>Conteúdo</p>
+      </PublicGalleryShell>,
+    )
+
+    const barra = screen.getByTestId('barra-inferior')
+    expect(barra.closest('main')).toBeNull()
+    expect(barra.previousElementSibling?.tagName).toBe('FOOTER')
+  })
 })

@@ -60,9 +60,57 @@ describe('PublicPhotoViewer', () => {
     expect(onToggle).toHaveBeenCalledWith('m1')
   })
 
-  it('não aplica overlay de marca em foto final', () => {
+  it('não aplica overlay de marca em foto final editada', () => {
     renderViewer({
       midias: [midia({ editadaDisponivel: true, previaMarcada: false })],
+      watermark: true,
+      watermarkText: 'Estúdio Teste',
+    })
+
+    expect(screen.queryByText('Estúdio Teste')).not.toBeInTheDocument()
+  })
+
+  it('aplica overlay de marca em foto pronta ainda não liberada', () => {
+    renderViewer({
+      midias: [
+        midia({
+          finalidade: 'pronta',
+          previaMarcada: false,
+          disponivelParaDownload: false,
+        }),
+      ],
+      watermark: true,
+      watermarkText: 'Estúdio Teste',
+    })
+
+    expect(screen.getByText('Estúdio Teste')).toBeInTheDocument()
+  })
+
+  it('não aplica overlay de marca em foto pronta já marcada pelo backend', () => {
+    renderViewer({
+      midias: [
+        midia({
+          finalidade: 'pronta',
+          previaMarcada: true,
+          disponivelParaDownload: true,
+        }),
+      ],
+      watermark: true,
+      watermarkText: 'Estúdio Teste',
+    })
+
+    expect(screen.queryByText('Estúdio Teste')).not.toBeInTheDocument()
+  })
+
+  it('não aplica overlay de marca em foto pronta liberada', () => {
+    renderViewer({
+      midias: [
+        midia({
+          finalidade: 'pronta',
+          previaMarcada: false,
+          disponivelParaDownload: true,
+        }),
+      ],
       watermark: true,
       watermarkText: 'Estúdio Teste',
     })

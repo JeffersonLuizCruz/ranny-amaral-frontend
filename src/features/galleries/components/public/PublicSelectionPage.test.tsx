@@ -2,15 +2,20 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { consultarGaleriaPublica, baixarMidiaPublica } = vi.hoisted(() => ({
+const {
+  consultarGaleriaPublica,
+  baixarMidiaPublica,
+  enviarSelecaoPublica,
+} = vi.hoisted(() => ({
   consultarGaleriaPublica: vi.fn(),
   baixarMidiaPublica: vi.fn(),
+  enviarSelecaoPublica: vi.fn(),
 }))
 
 vi.mock('@/features/galleries/api/galeriasApi', () => ({
   consultarGaleriaPublica,
   baixarMidiaPublica,
-  enviarSelecaoPublica: vi.fn(),
+  enviarSelecaoPublica,
   validarZipPublico: vi.fn(),
   urlZipPublico: vi.fn(),
   toExtras: vi.fn(),
@@ -82,9 +87,55 @@ function renderPage() {
   )
 }
 
+const scrollIntoView = vi.fn()
+
 describe('PublicSelectionPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    })
+    // O jsdom não implementa os métodos nativos do <dialog>.
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      value: function showModal(this: HTMLDialogElement) {
+        this.setAttribute('open', '')
+      },
+    })
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+      configurable: true,
+      value: function close(this: HTMLDialogElement) {
+        this.removeAttribute('open')
+      },
+    })
+  })
+
+  it('renderiza a barra de envio fora do main', async () => {
+    consultarGaleriaPublica.mockResolvedValue({
+      ...estadoPublico,
+      link: {
+        id: 'l1',
+        tipo: 'selecao',
+        token: 'tok-1',
+        status: 'ativo',
+        expiraEm: '2026-12-01T00:00:00.000Z',
+        visualizadaEm: null,
+        protocolo: null,
+      },
+      galeria,
+      midias: [midia],
+      selecao: undefined,
+      extras: undefined,
+      entregaDisponivel: false,
+    })
+
+    renderPage()
+
+    const botao = await screen.findByRole('button', {
+      name: 'Enviar seleção',
+    })
+    expect(botao.closest('main')).toBeNull()
   })
 
   it('numera as fotos da esquerda para a direita', async () => {
@@ -391,6 +442,128 @@ describe('PublicSelectionPage', () => {
     expect(await screen.findByText('Pagamento dos extras')).toBeInTheDocument()
     expect(screen.getByText('pix-extras@teste.com')).toBeInTheDocument()
     expect(screen.getByText('Anexar comprovante Pix')).toBeInTheDocument()
+  })
+
+  it('rola até o cartão Pix depois de enviar seleção com extras', async () => {
+    const link = {
+      id: 'l1',
+      tipo: 'selecao',
+      token: 'tok-1',
+      status: 'ativo',
+      expiraEm: '2026-12-01T00:00:00.000Z',
+      visualizadaEm: null,
+      protocolo: null,
+    }
+    const selecaoEnviada = {
+      status: 'enviada',
+      protocolo: 'SEL-2026-0001',
+      fotoIds: ['m1'],
+      videoIds: [],
+      fotosExtras: 1,
+      valorExtras: 50,
+      enviadaEm: '2026-01-01T00:00:00.000Z',
+    }
+
+    consultarGaleriaPublica
+      .mockResolvedValueOnce({
+        ...estadoPublico,
+        link,
+        galeria,
+        midias: [midia],
+        selecao: undefined,
+        extras: undefined,
+        entregaDisponivel: false,
+      })
+      .mockResolvedValueOnce({
+        ...estadoPublico,
+        fase: 'aguardando_pagamento',
+        fotosSelecionadas: 1,
+        link,
+        galeria: { ...galeria, status: 'selecao_enviada' },
+        midias: [midia],
+        selecao: selecaoEnviada,
+        extras: {
+          id: 'e1',
+          quantidadeFotos: 1,
+          valorUnitario: 50,
+          valorTotal: 50,
+          status: 'pendente',
+          chavePix: 'pix-extras@teste.com',
+          instrucoesPagamento: 'Pague via Pix e anexe o comprovante.',
+        },
+        entregaDisponivel: false,
+      })
+    enviarSelecaoPublica.mockResolvedValue(selecaoEnviada)
+
+    renderPage()
+
+    fireEvent.click(await screen.findByLabelText('Selecionar foto 001'))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar seleção' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Confirmar envio' }),
+    )
+
+    expect(await screen.findByText('Anexar comprovante Pix')).toBeInTheDocument()
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+    const alvo = document.getElementById('pagamento-extras')
+    expect(alvo).not.toBeNull()
+    expect(document.activeElement).toBe(alvo)
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  })
+
+  it('mostra atalho para o comprovante quando há extras pendentes', async () => {
+    consultarGaleriaPublica.mockResolvedValue({
+      ...estadoPublico,
+      fase: 'aguardando_pagamento',
+      fotosSelecionadas: 1,
+      link: {
+        id: 'l1',
+        tipo: 'selecao',
+        token: 'tok-1',
+        status: 'ativo',
+        expiraEm: '2026-12-01T00:00:00.000Z',
+        visualizadaEm: null,
+        protocolo: null,
+      },
+      galeria: { ...galeria, status: 'selecao_enviada' },
+      midias: [midia],
+      selecao: {
+        status: 'enviada',
+        protocolo: 'SEL-2026-0001',
+        fotoIds: ['m1'],
+        videoIds: [],
+        fotosExtras: 1,
+        valorExtras: 50,
+        enviadaEm: '2026-01-01T00:00:00.000Z',
+      },
+      extras: {
+        id: 'e1',
+        quantidadeFotos: 1,
+        valorUnitario: 50,
+        valorTotal: 50,
+        status: 'pendente',
+        chavePix: 'pix-extras@teste.com',
+        instrucoesPagamento: 'Pague via Pix e anexe o comprovante.',
+      },
+      entregaDisponivel: false,
+    })
+
+    renderPage()
+
+    expect(
+      await screen.findByText('Pagamento dos extras pendente'),
+    ).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ir para o comprovante' }),
+    )
+
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+    const alvo = document.getElementById('pagamento-extras')
+    expect(alvo).not.toBeNull()
+    expect(document.activeElement).toBe(alvo)
   })
 
   it('mostra o protocolo quando a seleção já foi enviada', async () => {

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   CheckCircle2,
   Clock,
   Download,
   Images,
+  Paperclip,
   RefreshCw,
   Sparkles,
 } from 'lucide-react'
@@ -19,12 +20,21 @@ import type {
 import { Button } from '@/shared/components/ui/Button'
 import { formatBRL } from '@/shared/lib/currency'
 import { mensagemDeErro } from '@/shared/api/errors'
+import { cn } from '@/shared/lib/cn'
 import { ExtrasPaymentCard } from '@/features/galleries/components/public/ExtrasPaymentCard'
 import { PublicConfirmDialog } from '@/features/galleries/components/public/PublicConfirmDialog'
+import { PublicGalleryPhaseTimeline } from '@/features/galleries/components/public/PublicGalleryPhaseTimeline'
+import { PublicGallerySectionHeader } from '@/features/galleries/components/public/PublicGallerySectionHeader'
 import { PublicGalleryShell } from '@/features/galleries/components/public/PublicGalleryShell'
 import { PublicMediaGrid } from '@/features/galleries/components/public/PublicMediaGrid'
 import { PublicPhotoViewer } from '@/features/galleries/components/public/PublicPhotoViewer'
 import { PublicSelectionBar } from '@/features/galleries/components/public/PublicSelectionBar'
+import {
+  galleryCard,
+  galleryChip,
+  galleryDisplay,
+  galleryLabel,
+} from '@/features/galleries/components/public/publicGalleryTheme'
 import { calcularValorExtras } from '@/features/galleries/lib/selection'
 import {
   baixarMidiaPublica,
@@ -69,6 +79,27 @@ export function PublicSelectionPage() {
   const [baixandoZip, setBaixandoZip] = useState(false)
   const [confirmarOpen, setConfirmarOpen] = useState(false)
   const [viewer, setViewer] = useState<ViewerState | null>(null)
+  const [focarPagamento, setFocarPagamento] = useState(false)
+  const [destacarPagamento, setDestacarPagamento] = useState(false)
+  const pagamentoExtrasRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!focarPagamento) return
+    if (data?.extras?.status !== 'pendente') return
+    const alvo = pagamentoExtrasRef.current
+    if (!alvo) return
+
+    alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    alvo.focus({ preventScroll: true })
+    setFocarPagamento(false)
+    setDestacarPagamento(true)
+  }, [focarPagamento, data?.extras?.status])
+
+  useEffect(() => {
+    if (!destacarPagamento) return
+    const timer = window.setTimeout(() => setDestacarPagamento(false), 2400)
+    return () => window.clearTimeout(timer)
+  }, [destacarPagamento])
 
   useEffect(() => {
     let ativo = true
@@ -165,6 +196,25 @@ export function PublicSelectionPage() {
   const podeSelecionar = data?.galeria.status === 'em_selecao' && !selecaoEnviada
   const viewerMidias = viewer?.tipo === 'video' ? videos : fotos
 
+  const faltamFotos = Math.max(0, fotosInclusas - fotoIds.size)
+  const progressoSelecao =
+    fotosInclusas > 0
+      ? Math.min(100, Math.round((fotoIds.size / fotosInclusas) * 100))
+      : 0
+  const motivoEnvio = podeEnviar
+    ? undefined
+    : cotasEntregaDefinidas && selecionadasEdicao < fotosSelecionaveis
+      ? `Faltam ${fotosSelecionaveis - selecionadasEdicao} foto(s) para edição`
+      : cotasEntregaDefinidas && selecionadasProntas < fotosProntasInclusas
+        ? `Faltam ${fotosProntasInclusas - selecionadasProntas} foto(s) já editadas`
+        : !cotasEntregaDefinidas && fotoIds.size < fotosInclusas
+          ? `Faltam ${fotosInclusas - fotoIds.size} foto(s) do pacote`
+          : videoIds.size > videosInclusos
+            ? `Remova ${videoIds.size - videosInclusos} vídeo(s) para continuar`
+            : extrasAbaixoDoCoberto
+              ? 'Sua seleção está abaixo dos extras já pagos'
+              : undefined
+
   const toggle = (set: Set<string>, id: string): Set<string> => {
     // Fotos e vídeos já entregues permanecem obrigatórios: o cliente só pode
     // acrescentar novas mídias, nunca trocar as que já baixou.
@@ -220,6 +270,13 @@ export function PublicSelectionPage() {
     if (validarSelecao()) setConfirmarOpen(true)
   }
 
+  const irParaPagamentoExtras = () => {
+    const alvo = pagamentoExtrasRef.current
+    if (!alvo) return
+    alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    alvo.focus({ preventScroll: true })
+  }
+
   const enviar = async () => {
     setConfirmarOpen(false)
     setEnviando(true)
@@ -232,8 +289,15 @@ export function PublicSelectionPage() {
       try {
         const atualizado = await consultarGaleriaPublica(token)
         setData({ ...atualizado, token })
+        if (atualizado.extras?.status === 'pendente') {
+          // Leva o cliente direto ao cartão Pix após enviar uma seleção com extras.
+          setFocarPagamento(true)
+        }
       } catch {
-        // A seleção já foi enviada; a próxima visita recarrega os extras.
+        setErro(
+          'Seleção enviada, mas não foi possível carregar o pagamento dos extras. ' +
+            'Toque em Atualizar para tentar novamente.',
+        )
       }
     } catch (error) {
       setErro(mensagemDeErro(error))
@@ -293,15 +357,15 @@ export function PublicSelectionPage() {
   if (loading) {
     return (
       <PublicGalleryShell>
-        <div className="animate-pulse space-y-6 pt-4">
-          <div className="h-3 w-32 rounded-full bg-[#E7DAC9]" />
-          <div className="h-16 w-3/4 rounded-2xl bg-[#E7DAC9]" />
-          <div className="h-4 w-1/2 rounded-full bg-[#E7DAC9]" />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <div aria-busy="true" className="space-y-6 pt-4">
+          <div className="gallery-shimmer h-3 w-32 rounded-full" />
+          <div className="gallery-shimmer h-16 w-3/4 rounded-2xl" />
+          <div className="gallery-shimmer h-4 w-1/2 rounded-full" />
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {Array.from({ length: 8 }).map((_, index) => (
               <div
                 key={index}
-                className="aspect-[4/5] rounded-[1.15rem] bg-[#E7DAC9]"
+                className="gallery-shimmer aspect-[4/5] rounded-[1.1rem]"
               />
             ))}
           </div>
@@ -342,26 +406,31 @@ export function PublicSelectionPage() {
       <PublicGalleryShell
         studioName={data.estudioNome}
         accent={data.galeria.pacoteCorHex}
+        phase={data.fase}
       >
         <section className="pb-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#A08B72]">
-                Sua galeria
-              </p>
-              <h1 className="mt-3 font-display text-4xl leading-[1.05] tracking-[-0.02em] text-[#2B241D] sm:text-6xl">
+            <div className="min-w-0">
+              <p className={galleryLabel}>Sua galeria</p>
+              <h1
+                className={cn(
+                  'mt-3 text-balance text-4xl leading-[1.05] sm:text-6xl',
+                  galleryDisplay,
+                )}
+              >
                 {data.galeria.clienteNome ?? 'Sua galeria'}
               </h1>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#7A6A59]">
+              <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-[var(--gallery-muted)]">
                 {data.pacoteNome ?? 'Pacote'} · {liberadas} de {total} mídias
-                liberadas · protocolo {data.selecao.protocolo}
+                liberadas · protocolo{' '}
+                <span className="tabular-nums">{data.selecao.protocolo}</span>
               </p>
             </div>
             <Button
               variant="secondary"
               onClick={() => void recarregar()}
               disabled={atualizando}
-              className="border-[#E1D3C1] bg-white/70"
+              className="border-[var(--gallery-line)] bg-[var(--gallery-surface-soft)] transition-[scale,background-color] duration-150 ease-out-strong active:scale-[0.98]"
             >
               <RefreshCw
                 className={`size-4 ${atualizando ? 'animate-spin' : ''}`}
@@ -369,24 +438,56 @@ export function PublicSelectionPage() {
               {atualizando ? 'Atualizando…' : 'Atualizar'}
             </Button>
           </div>
+          <PublicGalleryPhaseTimeline fase={data.fase} className="mt-7" />
         </section>
 
-        <section className="rounded-[1.5rem] border border-[#E7DCCD] bg-white/70 p-5 shadow-[0_24px_60px_-40px_rgba(60,42,25,0.55)] backdrop-blur">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <h2 className="font-semibold text-[#2B241D]">
-              Progresso da liberação
-            </h2>
-            <span className="text-[#7A6A59]">
-              {liberadas}/{total}
-            </span>
+        {data.extras?.status === 'pendente' ? (
+          <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8D2A8] bg-[#FFF7E8]/80 p-4">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#8A5A18]">
+                Pagamento dos extras pendente
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-[#8A5A18]/85">
+                Pague o Pix e anexe o comprovante para liberar as fotos.
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              onClick={irParaPagamentoExtras}
+              className="border-[#E8D2A8] bg-[#FFFDF9] text-[#8A5A18] transition-[scale,background-color] duration-150 ease-out-strong hover:bg-[#FFF4E2] active:scale-[0.98]"
+            >
+              <Paperclip className="size-4" />
+              Ir para o comprovante
+            </Button>
+          </section>
+        ) : null}
+
+        {erro ? <ErrorAlert mensagem={erro} /> : null}
+
+        <section className={cn('p-5 sm:p-6', galleryCard)}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className={galleryLabel}>Acompanhe em tempo real</p>
+              <h2 className="mt-1 font-display text-xl text-[var(--gallery-ink)]">
+                Progresso da liberação
+              </h2>
+            </div>
+            <div className="flex items-baseline gap-2 tabular-nums">
+              <span className="font-display text-3xl text-[var(--gallery-ink)]">
+                {percentual}%
+              </span>
+              <span className="text-xs text-[var(--gallery-muted)]">
+                {liberadas}/{total}
+              </span>
+            </div>
           </div>
-          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#EADCCB]">
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--gallery-line)]/70">
             <div
-              className="h-full rounded-full bg-[var(--gallery-accent)] transition-all duration-700"
+              className="h-full rounded-full bg-[var(--gallery-accent)] transition-[width] duration-500 ease-out-strong"
               style={{ width: `${percentual}%` }}
             />
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-[#7A6A59]">
+          <p className="mt-3 max-w-[65ch] text-[11px] leading-relaxed text-[var(--gallery-muted)]">
             {aguardandoPagamento
               ? 'As fotos já prontas serão liberadas assim que o pagamento dos extras for confirmado.'
               : emLiberacao.length > 0
@@ -398,22 +499,27 @@ export function PublicSelectionPage() {
         {data.resumoExtras &&
         (data.resumoExtras.quantidadeTotal > 0 ||
           data.resumoExtras.quantidadePendente > 0) ? (
-          <section className="mt-4 rounded-[1.5rem] border border-[#E7DCCD] bg-white/60 p-4 text-[11px] leading-relaxed text-[#7A6A59] backdrop-blur">
+          <section
+            className={cn(
+              'mt-4 p-4 text-[11px] leading-relaxed text-[var(--gallery-muted)]',
+              galleryCard,
+            )}
+          >
             <p>
               Total na seleção:{' '}
-              <strong className="text-[#2B241D]">
+              <strong className="tabular-nums text-[var(--gallery-ink)]">
                 {data.resumoExtras.quantidadeTotal} extra(s) ·{' '}
                 {formatBRL(data.resumoExtras.valorTotal)}
               </strong>
             </p>
             {data.resumoExtras.quantidadeCoberta > 0 ? (
-              <p className="mt-0.5">
+              <p className="mt-0.5 tabular-nums">
                 Já coberto: {data.resumoExtras.quantidadeCoberta} extra(s) ·{' '}
                 {formatBRL(data.resumoExtras.valorCoberto)}
               </p>
             ) : null}
             {data.resumoExtras.quantidadePendente > 0 ? (
-              <p className="mt-0.5 font-semibold text-[#8A5A18]">
+              <p className="mt-0.5 font-semibold tabular-nums text-[#8A5A18]">
                 A pagar agora: {data.resumoExtras.quantidadePendente} extra(s) ·{' '}
                 {formatBRL(data.resumoExtras.valorPendente)}
               </p>
@@ -422,7 +528,18 @@ export function PublicSelectionPage() {
         ) : null}
 
         {data.extras && data.extras.status === 'pendente' ? (
-          <div className="mt-4">
+          <div
+            id="pagamento-extras"
+            ref={pagamentoExtrasRef}
+            tabIndex={-1}
+            role="region"
+            aria-label="Pagamento dos extras e envio do comprovante Pix"
+            className={cn(
+              'mt-4 scroll-mt-28 rounded-[1.25rem] transition-shadow duration-500 focus:outline-none',
+              destacarPagamento &&
+                'ring-2 ring-[var(--gallery-accent)] ring-offset-2 ring-offset-[var(--gallery-canvas)]',
+            )}
+          >
             <ExtrasPaymentCard
               token={data.token}
               extras={data.extras}
@@ -442,30 +559,24 @@ export function PublicSelectionPage() {
 
         {disponiveis.length > 0 ? (
           <section className="mt-10">
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E7DCCD] pb-3">
-              <div>
-                <p className="text-[10px] uppercase tracking-[0.24em] text-[#A08B72]">
-                  Prontas para você
-                </p>
-                <h2 className="mt-1 flex items-center gap-2 font-display text-2xl text-[#2B241D]">
-                  <CheckCircle2 className="size-5 text-[#5F7A5B]" />
-                  Disponíveis para baixar ({disponiveis.length})
-                </h2>
-                <p className="mt-1 text-xs text-[#7A6A59]">
-                  Baixe cada mídia individualmente; o ZIP reúne as fotos liberadas.
-                </p>
-              </div>
-              {podeBaixarZip ? (
-                <Button
-                  onClick={() => void baixarZip()}
-                  disabled={baixandoZip}
-                  className="bg-[#2B241D] hover:bg-[#40352B] active:bg-[#1F1914]"
-                >
-                  <Download className="size-4" />
-                  {baixandoZip ? 'Preparando…' : 'Baixar fotos (.zip)'}
-                </Button>
-              ) : null}
-            </div>
+            <PublicGallerySectionHeader
+              eyebrow="Prontas para você"
+              title={`Disponíveis para baixar (${disponiveis.length})`}
+              icon={<CheckCircle2 className="size-5 text-[#5F7A5B]" />}
+              description="Baixe cada mídia individualmente; o ZIP reúne as fotos liberadas."
+              action={
+                podeBaixarZip ? (
+                  <Button
+                    onClick={() => void baixarZip()}
+                    disabled={baixandoZip}
+                    className="bg-[#2B241D] transition-[scale,background-color] duration-150 ease-out-strong hover:bg-[#40352B] active:scale-[0.98] active:bg-[#1F1914]"
+                  >
+                    <Download className="size-4" />
+                    {baixandoZip ? 'Preparando…' : 'Baixar fotos (.zip)'}
+                  </Button>
+                ) : undefined
+              }
+            />
             <div className="mt-5">
               <PublicMediaGrid
                 midias={disponiveis}
@@ -481,19 +592,12 @@ export function PublicSelectionPage() {
 
         {emLiberacao.length > 0 ? (
           <section className="mt-10">
-            <div className="border-b border-[#E7DCCD] pb-3">
-              <p className="text-[10px] uppercase tracking-[0.24em] text-[#A08B72]">
-                Quase lá
-              </p>
-              <h2 className="mt-1 flex items-center gap-2 font-display text-2xl text-[#2B241D]">
-                <Clock className="size-5 text-[#B07A2A]" />
-                Em liberação ({emLiberacao.length})
-              </h2>
-              <p className="mt-1 text-xs text-[#7A6A59]">
-                Estas mídias ainda estão sendo preparadas. Avisaremos quando
-                estiverem prontas.
-              </p>
-            </div>
+            <PublicGallerySectionHeader
+              eyebrow="Quase lá"
+              title={`Em liberação (${emLiberacao.length})`}
+              icon={<Clock className="size-5 text-[#B07A2A]" />}
+              description="Estas mídias ainda estão sendo preparadas. Avisaremos quando estiverem prontas."
+            />
             <div className="mt-5">
               <PublicMediaGrid
                 midias={emLiberacao}
@@ -505,8 +609,6 @@ export function PublicSelectionPage() {
             </div>
           </section>
         ) : null}
-
-        {erro ? <ErrorAlert mensagem={erro} /> : null}
 
         {viewer && viewerMidias[viewer.index] ? (
           <PublicPhotoViewer
@@ -526,6 +628,7 @@ export function PublicSelectionPage() {
       <PublicGalleryShell
         studioName={data.estudioNome}
         accent={data.galeria.pacoteCorHex}
+        phase={data.fase}
       >
         <StatusCard
           title="Seleção indisponível"
@@ -535,41 +638,95 @@ export function PublicSelectionPage() {
     )
   }
 
+  const barraSelecao = (
+    <PublicSelectionBar
+      fotosSelecionadas={fotoIds.size}
+      fotosInclusas={fotosInclusas}
+      fotosEdicaoSelecionadas={selecionadasEdicao}
+      fotosSelecionaveis={cotasEntregaDefinidas ? fotosSelecionaveis : undefined}
+      fotosProntasSelecionadas={selecionadasProntas}
+      fotosProntasInclusas={
+        cotasEntregaDefinidas ? fotosProntasInclusas : undefined
+      }
+      videosSelecionados={videoIds.size}
+      videosInclusos={videosInclusos}
+      videosDisponiveis={videos.length}
+      extras={extras}
+      valorExtras={valorExtras}
+      podeEnviar={podeEnviar}
+      enviando={enviando}
+      motivoBloqueio={motivoEnvio}
+      onEnviar={abrirConfirmacao}
+    />
+  )
+
   return (
     <PublicGalleryShell
       studioName={data.estudioNome}
       accent={data.galeria.pacoteCorHex}
+      phase={data.fase}
+      bottomBar={barraSelecao}
     >
       <section className="pb-8 pt-2 sm:pb-12">
-        <div className="flex flex-wrap items-center gap-2 text-[10px] font-medium uppercase tracking-[0.26em] text-[#A08B72]">
+        <div className="flex flex-wrap items-center gap-2 text-[10px] font-medium uppercase tracking-[0.26em] text-[var(--gallery-subtle)]">
           <span>Seleção de fotos</span>
-          <span className="h-px w-8 bg-[#D9C8B4]" />
+          <span className="h-px w-8 bg-[var(--gallery-line-strong)]" />
           <span className="inline-flex items-center gap-1.5">
             <Sparkles className="size-3" />
             escolha com calma
           </span>
         </div>
-        <h1 className="mt-4 max-w-3xl font-display text-4xl leading-[1.02] tracking-[-0.02em] text-[#2B241D] sm:text-6xl">
+        <h1
+          className={cn(
+            'mt-4 max-w-3xl text-balance text-4xl leading-[1.02] sm:text-6xl',
+            galleryDisplay,
+          )}
+        >
           {data.galeria.clienteNome ?? 'Sua galeria'}
         </h1>
-        <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#7A6A59] sm:text-base">
+        <p className="mt-4 max-w-[58ch] text-sm leading-relaxed text-[var(--gallery-muted)] sm:text-base">
           Estas são as suas fotos. Toque para escolher, amplie para ver cada
           detalhe e envie a seleção quando estiver pronta.
         </p>
-        <div className="mt-6 flex flex-wrap items-center gap-2 text-xs text-[#7A6A59]">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#E4D6C4] bg-white/60 px-3 py-1.5 backdrop-blur">
+        <div className="mt-6 flex flex-wrap items-center gap-2 text-xs">
+          <span className={galleryChip}>
             <span className="size-2 rounded-full bg-[var(--gallery-accent)]" />
             {data.pacoteNome ?? 'Pacote'}
           </span>
-          <span className="rounded-full border border-[#E4D6C4] bg-white/60 px-3 py-1.5 backdrop-blur">
+          <span className={galleryChip}>
             {fotosInclusas} {fotosInclusas === 1 ? 'foto' : 'fotos'} inclusas
             {cotasEntregaDefinidas
               ? ` · ${fotosSelecionaveis} para edição + ${fotosProntasInclusas} já editadas`
               : ''}
           </span>
-          <span className="rounded-full border border-[#E4D6C4] bg-white/60 px-3 py-1.5 backdrop-blur">
-            {fotoIds.size} {fotoIds.size === 1 ? 'selecionada' : 'selecionadas'}
+          <span className={galleryChip}>
+            <strong className="font-semibold tabular-nums text-[var(--gallery-ink)]">
+              {fotoIds.size}
+            </strong>{' '}
+            {fotoIds.size === 1 ? 'selecionada' : 'selecionadas'}
           </span>
+        </div>
+
+        <div className="mt-5 max-w-md rounded-2xl border border-[var(--gallery-line)] bg-[var(--gallery-surface-soft)] p-4 backdrop-blur">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className={galleryLabel}>Sua cota</p>
+            <p className="text-xs font-medium tabular-nums text-[var(--gallery-ink)]">
+              {fotoIds.size} de {fotosInclusas}
+            </p>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--gallery-line)]/70">
+            <div
+              className="h-full rounded-full bg-[var(--gallery-accent)] transition-[width] duration-500 ease-out-strong"
+              style={{ width: `${progressoSelecao}%` }}
+            />
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-[var(--gallery-muted)]">
+            {fotosInclusas === 0
+              ? 'Este pacote não inclui fotos para seleção.'
+              : faltamFotos > 0
+                ? `Faltam ${faltamFotos} ${faltamFotos === 1 ? 'foto' : 'fotos'} para completar o pacote.`
+                : 'Cota do pacote completa. Você pode adicionar extras se quiser.'}
+          </p>
         </div>
       </section>
 
@@ -587,29 +744,25 @@ export function PublicSelectionPage() {
 
       <section className="space-y-10">
         <div>
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E7DCCD] pb-3">
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.24em] text-[#A08B72]">
-                Sua seleção
+          <PublicGallerySectionHeader
+            eyebrow="Sua seleção"
+            title={`Fotos (${fotoIds.size} selecionadas)`}
+            icon={<Images className="size-5 text-[var(--gallery-accent)]" />}
+            action={
+              <p className="hidden max-w-sm text-right text-[11px] leading-relaxed text-[var(--gallery-subtle)] sm:block">
+                {cotasEntregaDefinidas
+                  ? `Cotas separadas: ${fotosSelecionaveis} para edição e ${fotosProntasInclusas} já editadas`
+                  : 'As duas listas contam na mesma cota do pacote'}
               </p>
-              <h2 className="mt-1 flex items-center gap-2 font-display text-2xl text-[#2B241D]">
-                <Images className="size-5 text-[var(--gallery-accent)]" />
-                Fotos ({fotoIds.size} selecionadas)
-              </h2>
-            </div>
-            <p className="hidden text-[11px] text-[#8A7863] sm:block">
-              {cotasEntregaDefinidas
-                ? `Cotas separadas: ${fotosSelecionaveis} para edição e ${fotosProntasInclusas} já editadas`
-                : 'As duas listas contam na mesma cota do pacote'}
-            </p>
-          </div>
+            }
+          />
 
           {fotosParaEdicao.length > 0 ? (
             <div className="mt-6">
-              <h3 className="text-base font-semibold text-[#2B241D]">
+              <h3 className="text-base font-semibold text-[var(--gallery-ink)]">
                 Para edição ({fotosParaEdicao.length})
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-[#7A6A59]">
+              <p className="mt-1 text-xs leading-relaxed text-[var(--gallery-muted)]">
                 {cotasEntregaDefinidas
                   ? `${selecionadasEdicao}/${fotosSelecionaveis} inclusas${
                       extrasEdicao > 0 ? ` + ${extrasEdicao} extra(s)` : ''
@@ -637,10 +790,10 @@ export function PublicSelectionPage() {
 
           {fotosProntas.length > 0 ? (
             <div className="mt-8">
-              <h3 className="text-base font-semibold text-[#2B241D]">
+              <h3 className="text-base font-semibold text-[var(--gallery-ink)]">
                 Prontas para baixar ({fotosProntas.length})
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-[#7A6A59]">
+              <p className="mt-1 text-xs leading-relaxed text-[var(--gallery-muted)]">
                 {cotasEntregaDefinidas
                   ? `${selecionadasProntas}/${fotosProntasInclusas} inclusas${
                       extrasProntas > 0 ? ` + ${extrasProntas} extra(s)` : ''
@@ -669,23 +822,21 @@ export function PublicSelectionPage() {
 
         {videos.length > 0 ? (
           <div>
-            <div className="border-b border-[#E7DCCD] pb-3">
-              <p className="text-[10px] uppercase tracking-[0.24em] text-[#A08B72]">
-                Movimento
-              </p>
-              <h2 className="mt-1 font-display text-2xl text-[#2B241D]">
-                {videosInclusos > 0
+            <PublicGallerySectionHeader
+              eyebrow="Movimento"
+              title={
+                videosInclusos > 0
                   ? `Vídeos (${videoIds.size} selecionados)`
-                  : 'Vídeos'}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[#7A6A59]">
-                {videosInclusos > 0
+                  : 'Vídeos'
+              }
+              description={
+                videosInclusos > 0
                   ? `Opcional — selecione até ${videosInclusos} ${
                       videosInclusos === 1 ? 'vídeo' : 'vídeos'
                     }. O download já está liberado.`
-                  : 'Já editado — disponível para download desde já.'}
-              </p>
-            </div>
+                  : 'Já editado — disponível para download desde já.'
+              }
+            />
             <div className="mt-5">
               <PublicMediaGrid
                 midias={videos}
@@ -706,19 +857,22 @@ export function PublicSelectionPage() {
         {erro ? <ErrorAlert mensagem={erro} /> : null}
       </section>
 
-      <section className="mt-10 rounded-[1.5rem] border border-[#E7DCCD] bg-white/70 p-5 text-xs leading-relaxed text-[#7A6A59] shadow-[0_24px_60px_-45px_rgba(60,42,25,0.5)] backdrop-blur">
-        <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-[#A08B72]">
-          Resumo da seleção
-        </p>
-        <div className="mt-3 space-y-1">
+      <section
+        className={cn(
+          'mt-10 p-5 text-xs leading-relaxed text-[var(--gallery-muted)]',
+          galleryCard,
+        )}
+      >
+        <p className={galleryLabel}>Resumo da seleção</p>
+        <div className="mt-3 space-y-1.5 tabular-nums">
           {cotasEntregaDefinidas ? (
             <p>
               Inclusas:{' '}
-              <strong className="text-[#2B241D]">
+              <strong className="text-[var(--gallery-ink)]">
                 {selecionadasEdicao}/{fotosSelecionaveis}
               </strong>{' '}
               para edição ·{' '}
-              <strong className="text-[#2B241D]">
+              <strong className="text-[var(--gallery-ink)]">
                 {selecionadasProntas}/{fotosProntasInclusas}
               </strong>{' '}
               já editadas
@@ -726,13 +880,13 @@ export function PublicSelectionPage() {
           ) : (
             <p>
               Inclusas:{' '}
-              <strong className="text-[#2B241D]">
+              <strong className="text-[var(--gallery-ink)]">
                 {fotoIds.size}/{fotosInclusas}
               </strong>
             </p>
           )}
           <p>
-            Extras na seleção: <strong className="text-[#2B241D]">{extras}</strong>
+            Extras na seleção: <strong className="text-[var(--gallery-ink)]">{extras}</strong>
             {extras > 0
               ? cotasEntregaDefinidas
                 ? ` (${extrasEdicao} de edição + ${extrasProntas} já editadas) · ${formatBRL(valorExtras)}`
@@ -771,25 +925,6 @@ export function PublicSelectionPage() {
           ) : null}
         </div>
       </section>
-
-      <PublicSelectionBar
-        fotosSelecionadas={fotoIds.size}
-        fotosInclusas={fotosInclusas}
-        fotosEdicaoSelecionadas={selecionadasEdicao}
-        fotosSelecionaveis={cotasEntregaDefinidas ? fotosSelecionaveis : undefined}
-        fotosProntasSelecionadas={selecionadasProntas}
-        fotosProntasInclusas={
-          cotasEntregaDefinidas ? fotosProntasInclusas : undefined
-        }
-        videosSelecionados={videoIds.size}
-        videosInclusos={videosInclusos}
-        videosDisponiveis={videos.length}
-        extras={extras}
-        valorExtras={valorExtras}
-        podeEnviar={podeEnviar}
-        enviando={enviando}
-        onEnviar={abrirConfirmacao}
-      />
 
       <PublicConfirmDialog
         open={confirmarOpen}
@@ -859,10 +994,14 @@ function StatusCard({
   description: string
 }) {
   return (
-    <div className="mx-auto max-w-lg rounded-[1.75rem] border border-[#E7DCCD] bg-white/80 p-8 text-center shadow-[0_28px_70px_-45px_rgba(60,42,25,0.55)] backdrop-blur">
-      <AlertTriangle className="mx-auto size-8 text-[#B07A2A]" />
-      <h1 className="mt-3 font-display text-2xl text-[#2B241D]">{title}</h1>
-      <p className="mt-2 text-xs leading-relaxed text-[#7A6A59]">
+    <div className={cn('mx-auto max-w-lg p-8 text-center', galleryCard)}>
+      <span className="mx-auto grid size-14 place-items-center rounded-full border border-[var(--gallery-line)] bg-[var(--gallery-surface)] text-[#B07A2A] shadow-sm">
+        <AlertTriangle className="size-6" />
+      </span>
+      <h1 className="mt-4 font-display text-2xl text-[var(--gallery-ink)]">
+        {title}
+      </h1>
+      <p className="mx-auto mt-2 max-w-[45ch] text-xs leading-relaxed text-[var(--gallery-muted)]">
         {description}
       </p>
     </div>

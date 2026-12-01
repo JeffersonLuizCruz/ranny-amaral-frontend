@@ -1,10 +1,17 @@
 import { useRef, useState } from 'react'
-import { CheckCircle2, Paperclip, Upload, Wallet } from 'lucide-react'
+import {
+  CheckCircle2,
+  Copy,
+  Paperclip,
+  Upload,
+  Wallet,
+} from 'lucide-react'
 
 import type { PedidoExtras } from '@/domain/galleries'
 import { Button } from '@/shared/components/ui/Button'
 import { UploadProgress } from '@/shared/components/ui/UploadProgress'
 import { mensagemDeErro } from '@/shared/api/errors'
+import { copiarTexto } from '@/shared/lib/clipboard'
 import { formatBRL } from '@/shared/lib/currency'
 import { useToastStore } from '@/shared/store/toastStore'
 import type { UploadProgress as UploadProgressValue } from '@/shared/upload/types'
@@ -47,6 +54,16 @@ export function ExtrasPaymentCard({ token, extras, titulo, onChange }: ExtrasPay
     setFile(selecionado)
   }
 
+  const copiarPix = async () => {
+    if (!extras.chavePix) return
+    const copiado = await copiarTexto(extras.chavePix)
+    addToast(
+      copiado
+        ? 'Chave Pix copiada.'
+        : 'Não foi possível copiar a chave Pix.',
+    )
+  }
+
   const enviar = async () => {
     if (!file) return
     setUploading(true)
@@ -69,39 +86,62 @@ export function ExtrasPaymentCard({ token, extras, titulo, onChange }: ExtrasPay
   }
 
   return (
-    <section className="mt-4 rounded-2xl border border-line bg-surface p-4 text-left shadow-card">
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Wallet className="size-4 text-brand-600" />
-        {titulo ?? 'Pagamento dos extras'}
-      </h2>
-      <p className="mt-1 text-xs text-muted">
-        {extras.quantidadeFotos} foto(s) extra(s) · {formatBRL(extras.valorTotal)}
-      </p>
-      {extras.detalhamento && extras.detalhamento.length > 0 ? (
-        <p className="mt-1 text-[10px] leading-relaxed text-muted">
-          {extras.detalhamento
-            .map(
-              (faixa) =>
-                `${faixa.quantidade} × ${formatBRL(faixa.valorUnitario)} = ${formatBRL(faixa.subtotal)}`,
-            )
-            .join(' · ')}
-        </p>
-      ) : null}
+    <section className="mt-4 rounded-[1.25rem] border border-[var(--gallery-line)] bg-[var(--gallery-surface-soft)] p-4 text-left shadow-[0_24px_60px_-45px_rgba(60,42,25,0.5)] backdrop-blur">
+      <div className="flex items-start gap-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--gallery-accent-faint)] text-[var(--gallery-ink)]">
+          <Wallet className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-[var(--gallery-ink)]">
+            {titulo ?? 'Pagamento dos extras'}
+          </h2>
+          <p className="mt-1 text-xs tabular-nums text-[var(--gallery-muted)]">
+            {extras.quantidadeFotos} foto(s) extra(s) ·{' '}
+            {formatBRL(extras.valorTotal)}
+          </p>
+          {extras.detalhamento && extras.detalhamento.length > 0 ? (
+            <p className="mt-1 text-[10px] leading-relaxed tabular-nums text-[var(--gallery-muted)]">
+              {extras.detalhamento
+                .map(
+                  (faixa) =>
+                    `${faixa.quantidade} × ${formatBRL(faixa.valorUnitario)} = ${formatBRL(faixa.subtotal)}`,
+                )
+                .join(' · ')}
+            </p>
+          ) : null}
+        </div>
+      </div>
 
       {pendente ? (
         <>
           {extras.chavePix ? (
-            <p className="mt-2 text-[11px] text-muted">
-              Pix: <span className="font-medium text-ink">{extras.chavePix}</span>
-            </p>
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--gallery-line)] bg-[var(--gallery-surface)] px-3 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="text-[9px] uppercase tracking-[0.2em] text-[var(--gallery-subtle)]">
+                  Pix
+                </p>
+                <p className="truncate text-xs font-medium text-[var(--gallery-ink)]">
+                  {extras.chavePix}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void copiarPix()}
+                aria-label="Copiar chave Pix"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--gallery-line)] bg-[var(--gallery-surface)] px-3 text-[11px] font-medium text-[var(--gallery-ink)] transition-[scale,background-color] duration-150 ease-out-strong hover:bg-[var(--gallery-canvas)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gallery-accent)]"
+              >
+                <Copy className="size-3.5" />
+                Copiar
+              </button>
+            </div>
           ) : (
-            <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800">
+            <p className="mt-2 rounded-lg bg-[#FFF4E2] px-2.5 py-2 text-[11px] text-[#8A5A18]">
               Chave Pix dos extras não configurada. Fale com o estúdio.
             </p>
           )}
 
           {extras.instrucoesPagamento ? (
-            <p className="mt-1 text-[10px] leading-relaxed text-muted">
+            <p className="mt-2 text-[10px] leading-relaxed text-[var(--gallery-muted)]">
               {extras.instrucoesPagamento}
             </p>
           ) : null}
@@ -113,16 +153,23 @@ export function ExtrasPaymentCard({ token, extras, titulo, onChange }: ExtrasPay
                 Comprovante enviado em {formatDateTime(extras.comprovanteEnviadoEm)}
               </p>
               {extras.comprovanteNome ? (
-                <p className="mt-1 flex items-center gap-1.5 text-[10px] text-muted">
+                <p className="mt-1 flex items-center gap-1.5 text-[10px] text-[var(--gallery-muted)]">
                   <Paperclip className="size-3" />
                   {extras.comprovanteNome}
                 </p>
               ) : null}
-              <p className="mt-1 text-[10px] text-muted">
+              <p className="mt-1 text-[10px] text-[var(--gallery-muted)]">
                 Aguardando confirmação do estúdio. Você pode substituir o comprovante se precisar.
               </p>
             </div>
           ) : null}
+
+          <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--gallery-subtle)]">
+            Comprovante do Pix
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-[var(--gallery-muted)]">
+            Depois de pagar, anexe o comprovante aqui.
+          </p>
 
           <input
             ref={inputRef}
@@ -136,21 +183,21 @@ export function ExtrasPaymentCard({ token, extras, titulo, onChange }: ExtrasPay
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
-            className="mt-3 w-full rounded-xl border border-dashed border-line bg-canvas/60 px-3 py-4 text-center transition hover:border-brand-300 hover:bg-brand-50/30 disabled:opacity-60"
+            className="mt-3 w-full rounded-xl border border-dashed border-[var(--gallery-line-strong)] bg-[var(--gallery-canvas)]/60 px-3 py-4 text-center transition-[border-color,background-color] duration-150 ease-out-strong hover:border-[var(--gallery-accent)] hover:bg-[var(--gallery-accent-faint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gallery-accent)] disabled:opacity-60"
           >
-            <Upload className="mx-auto size-5 text-muted" />
-            <span className="mt-1 block text-[11px] font-medium text-ink">
+            <Upload className="mx-auto size-5 text-[var(--gallery-muted)]" />
+            <span className="mt-1 block text-[11px] font-medium text-[var(--gallery-ink)]">
               {extras.comprovanteEnviadoEm
                 ? 'Substituir comprovante'
                 : 'Anexar comprovante Pix'}
             </span>
-            <span className="block text-[10px] text-muted">
+            <span className="block text-[10px] text-[var(--gallery-muted)]">
               PDF, JPEG, PNG ou WebP até 10 MB
             </span>
           </button>
 
           {file ? (
-            <p className="mt-1.5 flex items-center gap-1.5 text-[10px] text-muted">
+            <p className="mt-1.5 flex items-center gap-1.5 text-[10px] text-[var(--gallery-muted)]">
               <Paperclip className="size-3" />
               {file.name}
             </p>
@@ -165,7 +212,7 @@ export function ExtrasPaymentCard({ token, extras, titulo, onChange }: ExtrasPay
           ) : null}
 
           <Button
-            className="mt-3"
+            className="mt-3 bg-[#2B241D] transition-[scale,background-color] duration-150 ease-out-strong hover:bg-[#40352B] active:scale-[0.98] active:bg-[#1F1914]"
             fullWidth
             disabled={!file || uploading}
             onClick={() => void enviar()}

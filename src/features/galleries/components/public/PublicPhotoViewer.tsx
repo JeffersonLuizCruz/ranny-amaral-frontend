@@ -71,13 +71,18 @@ export function PublicPhotoViewer({
   const isVideo = midia?.tipo === 'video'
   const selected = midia ? (selectedIds?.has(midia.id) ?? false) : false
   const locked = midia ? (lockedIds?.has(midia.id) ?? false) : false
-  // Foto final (editada ou PRONTA) usa previa limpa, sem marca nem overlay.
-  const previaFinal = Boolean(
+  // A PRONTA usa marca enquanto não estiver liberada; quando disponível para
+  // download, o backend entrega a preview limpa. O overlay cobre o fallback.
+  const previaFinalLimpa = Boolean(
     midia &&
       !isVideo &&
-      (midia.finalidade === 'pronta' || midia.editadaDisponivel),
+      (midia.finalidade === 'pronta'
+        ? midia.disponivelParaDownload === true
+        : midia.editadaDisponivel === true),
   )
-  const semOverlay = Boolean(isVideo || midia?.previaMarcada || previaFinal)
+  const semOverlay = Boolean(
+    isVideo || midia?.previaMarcada || previaFinalLimpa,
+  )
 
   useEffect(() => {
     previousFocus.current = document.activeElement as HTMLElement | null
@@ -269,7 +274,10 @@ export function PublicPhotoViewer({
     >
       <div className="relative flex h-dvh w-full flex-col bg-[#171310]">
         <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/60 to-transparent p-3 pb-10 sm:p-5">
-          <span className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-medium tracking-wide text-white/90 ring-1 ring-white/15 backdrop-blur">
+          <span
+            aria-live="polite"
+            className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-medium tabular-nums tracking-wide text-white/90 ring-1 ring-white/15 backdrop-blur"
+          >
             {isVideo ? 'Vídeo' : `Foto ${formatarNumeroFoto(midia.numero)}`} ·{' '}
             {index + 1} de {midias.length}
           </span>
@@ -328,7 +336,7 @@ export function PublicPhotoViewer({
               controls
               autoPlay
               playsInline
-              className="max-h-full max-w-full rounded-lg shadow-2xl"
+              className="fade-in max-h-full max-w-full rounded-lg shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]"
             />
           ) : imageUrl ? (
             <img
@@ -337,8 +345,8 @@ export function PublicPhotoViewer({
               alt={midia.nomeArquivo}
               draggable={false}
               className={cn(
-                'max-h-full max-w-full select-none object-contain shadow-2xl [-webkit-touch-callout:none]',
-                dragging ? 'transition-none' : 'transition-transform duration-150',
+                'fade-in max-h-full max-w-full select-none object-contain shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] [-webkit-touch-callout:none]',
+                dragging ? 'transition-none' : 'transition-transform duration-150 ease-out-strong',
               )}
               style={{
                 transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})`,
@@ -378,9 +386,9 @@ export function PublicPhotoViewer({
               disabled={locked}
               aria-pressed={selected}
               className={cn(
-                'inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold transition',
+                'inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold transition-[scale,background-color] duration-150 ease-out-strong active:scale-[0.97]',
                 selected
-                  ? 'bg-[#FFFDF9] text-[#2B241D]'
+                  ? 'bg-[#FFFDF9] text-[#2B241D] ring-2 ring-[var(--gallery-accent)]'
                   : 'bg-white/15 text-white ring-1 ring-white/25 hover:bg-white/25',
                 locked && 'cursor-default opacity-70',
               )}
@@ -432,7 +440,7 @@ function ViewerButton({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
+      className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur transition-[scale,background-color] duration-150 ease-out-strong hover:bg-white/20 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:pointer-events-none disabled:opacity-35 sm:size-10"
     >
       {children}
     </button>
