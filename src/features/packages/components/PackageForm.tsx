@@ -61,6 +61,12 @@ export function PackageForm({ open, pacote, onClose, onSubmit }: PackageFormProp
     values.promocaoAtiva && valorPromocional > 0 && valorPromocional < valorTabela
       ? valorTabela - valorPromocional
       : 0
+  const totalFotos = Number(values.quantidadeFotosInclusas)
+  const fotosProntas = Number(values.quantidadeFotosProntasInclusas)
+  const fotosSelecionaveis =
+    Number.isFinite(totalFotos) && Number.isFinite(fotosProntas)
+      ? Math.max(0, totalFotos - fotosProntas)
+      : 0
 
   return (
     <Modal
@@ -164,6 +170,32 @@ export function PackageForm({ open, pacote, onClose, onSubmit }: PackageFormProp
               </div>
             </Field>
           </div>
+
+          <Field
+            label="Fotos já editadas inclusas"
+            htmlFor="package-included-ready-photos"
+            error={errors.quantidadeFotosProntasInclusas}
+            hint={
+              totalFotos > 0
+                ? `Das ${totalFotos} fotos inclusas, ${fotosSelecionaveis} vão para seleção e edição.`
+                : 'Parte das fotos inclusas que já é entregue pronta para download.'
+            }
+            className="mt-3"
+          >
+            <input
+              id="package-included-ready-photos"
+              type="number"
+              min={0}
+              max={Number.isFinite(totalFotos) ? totalFotos : undefined}
+              step={1}
+              value={values.quantidadeFotosProntasInclusas}
+              onChange={(event) =>
+                update({ quantidadeFotosProntasInclusas: event.target.value })
+              }
+              className={inputClass}
+              aria-invalid={Boolean(errors.quantidadeFotosProntasInclusas)}
+            />
+          </Field>
 
           <Field
             label="Valor da foto extra (R$)"

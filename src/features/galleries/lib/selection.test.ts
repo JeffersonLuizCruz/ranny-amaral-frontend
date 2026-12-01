@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest'
 import type { MidiaGaleria } from '@/domain/galleries'
 import {
   calcularResultadoSelecao,
+  calcularSelecaoMista,
   calcularValorExtras,
+  cotasSelecao,
   menorValorFotoExtra,
   numerosDasFotosSelecionadas,
   validarSelecao,
+  validarSelecaoMista,
 } from '@/features/galleries/lib/selection'
 
 function foto(id: string, numero: number): MidiaGaleria {
@@ -133,5 +136,46 @@ describe('calcularResultadoSelecao', () => {
     expect(resultado.detalhamentoExtras).toEqual([
       { quantidade: 12, valorUnitario: 10, subtotal: 120 },
     ])
+  })
+})
+
+describe('seleção de pacote misto', () => {
+  const condicoes = {
+    fotosInclusas: 20,
+    fotosProntasInclusas: 10,
+    videosInclusos: 0,
+    valorFotoExtra: 30,
+    faixasFotoExtra: [],
+  }
+
+  it('divide a cota entre edição e já editadas', () => {
+    expect(cotasSelecao(condicoes)).toEqual({
+      fotosInclusas: 20,
+      fotosProntasInclusas: 10,
+      fotosSelecionaveis: 10,
+    })
+  })
+
+  it('exige as duas cotas e cobra apenas o excedente', () => {
+    const resultado = calcularSelecaoMista(12, 10, 0, condicoes)
+
+    expect(resultado.extrasEdicao).toBe(2)
+    expect(resultado.extrasProntas).toBe(0)
+    expect(resultado.fotosExtras).toBe(2)
+    expect(resultado.valorExtras).toBe(60)
+  })
+
+  it('rejeita 9 para edição mesmo com 11 já editadas', () => {
+    const resultado = validarSelecaoMista(9, 11, 0, condicoes)
+
+    expect(resultado.ok).toBe(false)
+    expect(resultado.erros[0]).toContain('fotos para edição inclusas')
+  })
+
+  it('aceita 10 + 10 sem extras', () => {
+    const resultado = validarSelecaoMista(10, 10, 0, condicoes)
+
+    expect(resultado.ok).toBe(true)
+    expect(resultado.resultado.fotosExtras).toBe(0)
   })
 })

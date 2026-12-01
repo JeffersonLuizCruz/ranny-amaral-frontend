@@ -12,6 +12,8 @@ interface PublicConfirmDialogProps {
   fotos: number
   videos: number
   fotosInclusas: number
+  fotosSelecionaveis?: number
+  fotosProntasInclusas?: number
   videosInclusos: number
   extras: number
   valorExtras: number
@@ -29,6 +31,8 @@ export function PublicConfirmDialog({
   fotos,
   videos,
   fotosInclusas,
+  fotosSelecionaveis,
+  fotosProntasInclusas,
   videosInclusos,
   extras,
   valorExtras,
@@ -56,8 +60,21 @@ export function PublicConfirmDialog({
 
         <div className="rounded-2xl border border-[#E7DCCD] bg-[#FBF7F2] p-4 text-xs leading-relaxed text-[#7A6A59]">
           <p>
-            Pacote: <strong className="text-[#2B241D]">{fotosInclusas}</strong>{' '}
-            {fotosInclusas === 1 ? 'foto' : 'fotos'}
+            {fotosSelecionaveis !== undefined &&
+            fotosProntasInclusas !== undefined ? (
+              <>
+                Pacote:{' '}
+                <strong className="text-[#2B241D]">{fotosSelecionaveis}</strong>{' '}
+                {fotosSelecionaveis === 1 ? 'foto' : 'fotos'} para edição +{' '}
+                <strong className="text-[#2B241D]">{fotosProntasInclusas}</strong>{' '}
+                já editada{fotosProntasInclusas === 1 ? '' : 's'} para baixar.
+              </>
+            ) : (
+              <>
+                Pacote: <strong className="text-[#2B241D]">{fotosInclusas}</strong>{' '}
+                {fotosInclusas === 1 ? 'foto' : 'fotos'}
+              </>
+            )}
             {videosInclusos > 0 ? (
               <>
                 {' '}e até{' '}
@@ -65,8 +82,13 @@ export function PublicConfirmDialog({
                 {videosInclusos === 1 ? 'vídeo incluso' : 'vídeos inclusos'}.
                 O vídeo é opcional.
               </>
+            ) : fotosSelecionaveis !== undefined &&
+              fotosProntasInclusas !== undefined ? (
+              '.'
+            ) : fotosInclusas === 1 ? (
+              ' inclusa.'
             ) : (
-              fotosInclusas === 1 ? ' inclusa.' : ' inclusas.'
+              ' inclusas.'
             )}
           </p>
           {quantidadeCoberta > 0 ? (

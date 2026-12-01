@@ -31,6 +31,7 @@ export function buildCondicoesPacote(
 
   return {
     quantidadeFotosInclusas: pacote.quantidadeFotosInclusas,
+    quantidadeFotosProntasInclusas: pacote.quantidadeFotosProntasInclusas ?? 0,
     quantidadeVideosInclusos: pacote.quantidadeVideosInclusos,
     valorFotoExtra: pacote.valorFotoExtra,
     faixasFotoExtra: pacote.faixasFotoExtra ?? [],

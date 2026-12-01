@@ -133,6 +133,9 @@ aguardando_upload → em_selecao → selecao_enviada → em_edicao → entregue
   - **Para edição:** o arquivo enviado é o original; depois da seleção o staff envia a versão editada.
   - **Já editada (pronta):** o arquivo enviado já é a versão final; não existe segunda versão.
   As duas finalidades contam na mesma cota do pacote e nos extras.
+- Em **pacote misto**, o staff define na galeria quantas das fotos inclusas são já editadas e quantas
+  passam pela seleção. A regra é rígida: o cliente escolhe exatamente a cota de cada grupo; o que passar
+  em qualquer grupo vira extra, no mesmo preço. O staff pode ajustar a divisão antes do envio da seleção.
 - Cada foto **para edição** pode receber uma **versão editada** (JPEG/PNG/WebP até 50 MB). Fotos já editadas não recebem segunda versão: para corrigir, remova a mídia e envie novamente.
 - O staff pode enviar as versões editadas **em lote**, associando os arquivos pelo número da foto
   (padrão `001_nome.jpg`) ou pelo nome original, com até 3 uploads simultâneos e reenvio dos que falharem.

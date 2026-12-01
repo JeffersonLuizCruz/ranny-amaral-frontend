@@ -16,6 +16,7 @@ export interface PackageFormValues {
   itensInclusos: string[]
   ativo: boolean
   quantidadeFotosInclusas: string
+  quantidadeFotosProntasInclusas: string
   quantidadeVideosInclusos: string
   valorFotoExtra: string
   faixasFotoExtra: FaixaFotoExtraFormValue[]
@@ -32,6 +33,7 @@ export type PackageFormErrors = Partial<
     | 'valor'
     | 'corHex'
     | 'quantidadeFotosInclusas'
+    | 'quantidadeFotosProntasInclusas'
     | 'quantidadeVideosInclusos'
     | 'valorFotoExtra'
     | 'faixasFotoExtra'
@@ -50,6 +52,7 @@ export function createEmptyPackageValues(): PackageFormValues {
     itensInclusos: [],
     ativo: true,
     quantidadeFotosInclusas: '0',
+    quantidadeFotosProntasInclusas: '0',
     quantidadeVideosInclusos: '0',
     valorFotoExtra: '',
     faixasFotoExtra: [],
@@ -70,6 +73,7 @@ export function packageToFormValues(pacote: PacoteFotografico): PackageFormValue
     itensInclusos: pacote.itensInclusos,
     ativo: pacote.ativo,
     quantidadeFotosInclusas: String(pacote.quantidadeFotosInclusas),
+    quantidadeFotosProntasInclusas: String(pacote.quantidadeFotosProntasInclusas ?? 0),
     quantidadeVideosInclusos: String(pacote.quantidadeVideosInclusos),
     valorFotoExtra: String(pacote.valorFotoExtra),
     faixasFotoExtra: (pacote.faixasFotoExtra ?? []).map((faixa) => ({
@@ -93,6 +97,7 @@ export function validatePackageForm(values: PackageFormValues): {
   const valor = parseCurrencyInput(values.valor)
   const corHex = normalizeHex(values.corHex)
   const quantidadeFotosInclusas = Number(values.quantidadeFotosInclusas)
+  const quantidadeFotosProntasInclusas = Number(values.quantidadeFotosProntasInclusas)
   const quantidadeVideosInclusos = Number(values.quantidadeVideosInclusos)
   const valorFotoExtra = values.valorFotoExtra.trim()
     ? parseCurrencyInput(values.valorFotoExtra)
@@ -116,6 +121,18 @@ export function validatePackageForm(values: PackageFormValues): {
     quantidadeFotosInclusas < 0
   ) {
     errors.quantidadeFotosInclusas = 'Informe uma quantidade válida.'
+  }
+  if (
+    !Number.isInteger(quantidadeFotosProntasInclusas) ||
+    quantidadeFotosProntasInclusas < 0
+  ) {
+    errors.quantidadeFotosProntasInclusas = 'Informe uma quantidade válida.'
+  } else if (
+    Number.isInteger(quantidadeFotosInclusas) &&
+    quantidadeFotosProntasInclusas > quantidadeFotosInclusas
+  ) {
+    errors.quantidadeFotosProntasInclusas =
+      'As fotos já editadas não podem passar do total de fotos inclusas.'
   }
   if (
     !Number.isInteger(quantidadeVideosInclusos) ||
@@ -181,6 +198,11 @@ export function validatePackageForm(values: PackageFormValues): {
       itensInclusos: values.itensInclusos.map((item) => item.trim()).filter(Boolean),
       ativo: values.ativo,
       quantidadeFotosInclusas,
+      quantidadeFotosProntasInclusas,
+      quantidadeFotosSelecionaveis: Math.max(
+        0,
+        quantidadeFotosInclusas - quantidadeFotosProntasInclusas,
+      ),
       quantidadeVideosInclusos,
       valorFotoExtra,
       faixasFotoExtra: faixasOrdenadas,

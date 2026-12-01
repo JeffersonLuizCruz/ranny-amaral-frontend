@@ -5,6 +5,7 @@ import type { Pagina } from '@/shared/api/types'
 import { mensagemDeErro } from '@/shared/api/errors'
 import {
   alterarFinalidade as alterarFinalidadeApi,
+  ajustarCotasEntrega as ajustarCotasEntregaApi,
   atualizarGaleriaNaLista,
   buscarGaleria,
   confirmarExtras,
@@ -96,6 +97,7 @@ interface GalleryState {
     midiaId: string,
     finalidade: MidiaFinalidade,
   ) => Promise<void>
+  ajustarCotasEntrega: (id: string, fotosProntasInclusas: number) => Promise<void>
   recarregar: () => Promise<void>
 }
 
@@ -405,6 +407,11 @@ export const useGalleryStore = create<GalleryState>()((set, get) => ({
     set((state) => ({
       midias: state.midias.map((item) => (item.id === midia.id ? midia : item)),
     }))
+    await get().carregarGaleria(id)
+  },
+
+  ajustarCotasEntrega: async (id, fotosProntasInclusas) => {
+    await ajustarCotasEntregaApi(id, fotosProntasInclusas)
     await get().carregarGaleria(id)
   },
 

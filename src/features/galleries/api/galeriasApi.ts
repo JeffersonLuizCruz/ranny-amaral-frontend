@@ -27,6 +27,9 @@ interface GaleriaDto {
   pacoteCorHex: string | null
   status: string
   fotosInclusas: number
+  fotosProntasInclusas?: number
+  fotosSelecionaveis?: number
+  cotasEntregaDefinidas?: boolean
   videosInclusos: number
   valorFotoExtra: number
   faixasFotoExtra: FaixaFotoExtra[] | null
@@ -35,6 +38,8 @@ interface GaleriaDto {
   fotosDisponiveis: number
   videosDisponiveis: number
   fotosSelecionadas?: number
+  fotosEdicaoSelecionadas?: number
+  fotosProntasSelecionadas?: number
   fotosProntas?: number
   fotosLiberadas?: number
   rawLiberado: boolean
@@ -66,8 +71,12 @@ interface SelecaoDto {
   protocolo: string
   status: string
   fotosSelecionadas: number
+  fotosEdicaoSelecionadas?: number
+  fotosProntasSelecionadas?: number
   videosSelecionados: number
   fotosExtras: number
+  fotosExtrasEdicao?: number
+  fotosExtrasProntas?: number
   valorExtras: number
   enviadaEm: string
   fotoIds: string[]
@@ -148,7 +157,11 @@ function toSelecao(dto: SelecaoDto | null): SelecaoGaleria | undefined {
     protocolo: dto.protocolo,
     fotoIds: dto.fotoIds,
     videoIds: dto.videoIds,
+    fotosEdicaoSelecionadas: dto.fotosEdicaoSelecionadas ?? 0,
+    fotosProntasSelecionadas: dto.fotosProntasSelecionadas ?? 0,
     fotosExtras: dto.fotosExtras,
+    fotosExtrasEdicao: dto.fotosExtrasEdicao ?? 0,
+    fotosExtrasProntas: dto.fotosExtrasProntas ?? 0,
     valorExtras: dto.valorExtras,
     enviadaEm: dto.enviadaEm,
   }
@@ -250,6 +263,9 @@ function toGaleria(
     pacoteCorHex: dto.pacoteCorHex ?? undefined,
     status: dto.status as GaleriaStatus,
     fotosInclusas: dto.fotosInclusas,
+    fotosProntasInclusas: dto.fotosProntasInclusas ?? 0,
+    fotosSelecionaveis: dto.fotosSelecionaveis ?? dto.fotosInclusas,
+    cotasEntregaDefinidas: dto.cotasEntregaDefinidas ?? false,
     videosInclusos: dto.videosInclusos,
     valorFotoExtra: dto.valorFotoExtra,
     faixasFotoExtra: dto.faixasFotoExtra ?? [],
@@ -258,6 +274,8 @@ function toGaleria(
     fotosDisponiveis: dto.fotosDisponiveis,
     videosDisponiveis: dto.videosDisponiveis,
     fotosSelecionadas: dto.fotosSelecionadas ?? 0,
+    fotosEdicaoSelecionadas: dto.fotosEdicaoSelecionadas ?? 0,
+    fotosProntasSelecionadas: dto.fotosProntasSelecionadas ?? 0,
     fotosProntas: dto.fotosProntas ?? 0,
     fotosLiberadas: dto.fotosLiberadas ?? 0,
     rawLiberado: dto.rawLiberado,
@@ -515,6 +533,18 @@ export async function alterarFinalidade(
   return toMidia(dto)
 }
 
+/** Ajusta quantas fotos inclusas ja sao entregues editadas. */
+export async function ajustarCotasEntrega(
+  galeriaId: string,
+  fotosProntasInclusas: number,
+): Promise<GaleriaEnsaio> {
+  const dto = await http.put<GaleriaDto>(
+    `/galerias/${galeriaId}/cotas-entrega`,
+    { fotosProntasInclusas },
+  )
+  return toGaleria(dto)
+}
+
 export interface DownloadSelecao {
   url: string
   expiraEm: string
@@ -539,6 +569,10 @@ export async function consultarGaleriaPublica(token: string): Promise<{
   entregaDisponivel: boolean
   fase: FaseGaleriaPublica
   fotosSelecionadas: number
+  fotosEdicaoSelecionadas: number
+  fotosProntasSelecionadas: number
+  fotosExtrasEdicao: number
+  fotosExtrasProntas: number
   fotosLiberadas: number
   videosSelecionados: number
   videosLiberados: number
@@ -556,6 +590,10 @@ export async function consultarGaleriaPublica(token: string): Promise<{
     entregaDisponivel: boolean
     fase: FaseGaleriaPublica
     fotosSelecionadas: number
+    fotosEdicaoSelecionadas?: number
+    fotosProntasSelecionadas?: number
+    fotosExtrasEdicao?: number
+    fotosExtrasProntas?: number
     fotosLiberadas: number
     videosSelecionados: number
     videosLiberados: number
@@ -577,6 +615,8 @@ export async function consultarGaleriaPublica(token: string): Promise<{
   )
   galeria.fase = dto.fase
   galeria.fotosSelecionadas = dto.fotosSelecionadas
+  galeria.fotosEdicaoSelecionadas = dto.fotosEdicaoSelecionadas ?? 0
+  galeria.fotosProntasSelecionadas = dto.fotosProntasSelecionadas ?? 0
   galeria.fotosLiberadas = dto.fotosLiberadas
   galeria.videosSelecionados = dto.videosSelecionados
   galeria.videosLiberados = dto.videosLiberados
@@ -591,6 +631,10 @@ export async function consultarGaleriaPublica(token: string): Promise<{
     entregaDisponivel: dto.entregaDisponivel,
     fase: dto.fase,
     fotosSelecionadas: dto.fotosSelecionadas,
+    fotosEdicaoSelecionadas: dto.fotosEdicaoSelecionadas ?? 0,
+    fotosProntasSelecionadas: dto.fotosProntasSelecionadas ?? 0,
+    fotosExtrasEdicao: dto.fotosExtrasEdicao ?? 0,
+    fotosExtrasProntas: dto.fotosExtrasProntas ?? 0,
     fotosLiberadas: dto.fotosLiberadas,
     videosSelecionados: dto.videosSelecionados,
     videosLiberados: dto.videosLiberados,

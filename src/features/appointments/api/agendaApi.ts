@@ -28,6 +28,7 @@ interface PromocaoAplicadaDto {
 
 interface CondicoesPacoteDto {
   quantidadeFotosInclusas: number
+  quantidadeFotosProntasInclusas?: number
   quantidadeVideosInclusos: number
   valorFotoExtra: number
   valorTabela: number
@@ -138,6 +139,7 @@ function toCondicoes(dto: CondicoesPacoteDto | null): CondicoesPacote | undefine
   if (!dto) return undefined
   return {
     quantidadeFotosInclusas: dto.quantidadeFotosInclusas,
+    quantidadeFotosProntasInclusas: dto.quantidadeFotosProntasInclusas ?? 0,
     quantidadeVideosInclusos: dto.quantidadeVideosInclusos,
     valorFotoExtra: dto.valorFotoExtra,
     valorTabela: dto.valorTabela,

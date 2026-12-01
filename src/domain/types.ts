@@ -38,6 +38,10 @@ export interface PacoteFotografico {
   ativo: boolean
   /** Quantidade de fotos inclusas no pacote. */
   quantidadeFotosInclusas: number
+  /** Quantas dessas fotos ja sao entregues editadas. */
+  quantidadeFotosProntasInclusas?: number
+  /** Quantas passam pela selecao e depois pela edicao. */
+  quantidadeFotosSelecionaveis?: number
   /** Quantidade de vídeos inclusos no pacote. */
   quantidadeVideosInclusos: number
   /** Valor cobrado por cada foto adicional. */
@@ -55,6 +59,7 @@ export interface PacoteFotografico {
  */
 export interface CondicoesPacote {
   quantidadeFotosInclusas: number
+  quantidadeFotosProntasInclusas?: number
   quantidadeVideosInclusos: number
   valorFotoExtra: number
   faixasFotoExtra?: FaixaFotoExtra[]

@@ -13,7 +13,7 @@ function props(
   return {
     status: 'em_selecao',
     url: URL_CLIENTE,
-    prazoEm: '2026-12-01T00:00:00.000Z',
+    prazoEm: '2030-12-01T00:00:00.000Z',
     podeReabrirSelecao: true,
     onPublicar: vi.fn(),
     onCopiar: vi.fn(),

@@ -20,6 +20,8 @@ interface PacoteDto {
   itensInclusos: string[]
   ativo: boolean
   quantidadeFotosInclusas: number
+  quantidadeFotosProntasInclusas?: number
+  quantidadeFotosSelecionaveis?: number
   quantidadeVideosInclusos: number
   valorFotoExtra: number
   faixasFotoExtra: FaixaFotoExtraDto[] | null
@@ -42,6 +44,7 @@ interface PacoteRequest {
   itensInclusos: string[]
   ativo: boolean
   quantidadeFotosInclusas: number
+  quantidadeFotosProntasInclusas?: number
   quantidadeVideosInclusos: number
   valorFotoExtra: number
   faixasFotoExtra: FaixaFotoExtraDto[]
@@ -67,6 +70,7 @@ function toFaixas(dto: FaixaFotoExtraDto[] | null): FaixaFotoExtra[] {
 }
 
 function toPacote(dto: PacoteDto): PacoteFotografico {
+  const prontas = dto.quantidadeFotosProntasInclusas ?? 0
   return {
     id: dto.id,
     nome: dto.nome,
@@ -77,6 +81,10 @@ function toPacote(dto: PacoteDto): PacoteFotografico {
     itensInclusos: dto.itensInclusos,
     ativo: dto.ativo,
     quantidadeFotosInclusas: dto.quantidadeFotosInclusas,
+    quantidadeFotosProntasInclusas: prontas,
+    quantidadeFotosSelecionaveis:
+      dto.quantidadeFotosSelecionaveis ??
+      Math.max(0, dto.quantidadeFotosInclusas - prontas),
     quantidadeVideosInclusos: dto.quantidadeVideosInclusos,
     valorFotoExtra: dto.valorFotoExtra,
     faixasFotoExtra: toFaixas(dto.faixasFotoExtra),
@@ -96,6 +104,7 @@ function toRequest(draft: PacoteDraft): PacoteRequest {
     itensInclusos: draft.itensInclusos,
     ativo: draft.ativo,
     quantidadeFotosInclusas: draft.quantidadeFotosInclusas,
+    quantidadeFotosProntasInclusas: draft.quantidadeFotosProntasInclusas ?? 0,
     quantidadeVideosInclusos: draft.quantidadeVideosInclusos,
     valorFotoExtra: draft.valorFotoExtra,
     faixasFotoExtra: (draft.faixasFotoExtra ?? []).map((faixa) => ({

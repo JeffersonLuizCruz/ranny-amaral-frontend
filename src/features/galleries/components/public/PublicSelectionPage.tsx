@@ -117,8 +117,27 @@ export function PublicSelectionPage() {
     [data?.midiasEntregues],
   )
   const fotosInclusas = data?.galeria.fotosInclusas ?? 0
+  const cotasEntregaDefinidas =
+    data?.galeria.cotasEntregaDefinidas ?? false
+  const fotosProntasInclusas = cotasEntregaDefinidas
+    ? (data?.galeria.fotosProntasInclusas ?? 0)
+    : 0
+  const fotosSelecionaveis = cotasEntregaDefinidas
+    ? (data?.galeria.fotosSelecionaveis ??
+      Math.max(0, fotosInclusas - fotosProntasInclusas))
+    : fotosInclusas
   const videosInclusos = data?.galeria.videosInclusos ?? 0
-  const extras = Math.max(0, fotoIds.size - fotosInclusas)
+  const selecionadasEdicao = fotosParaEdicao.filter((midia) =>
+    fotoIds.has(midia.id),
+  ).length
+  const selecionadasProntas = fotosProntas.filter((midia) =>
+    fotoIds.has(midia.id),
+  ).length
+  const extrasEdicao = Math.max(0, selecionadasEdicao - fotosSelecionaveis)
+  const extrasProntas = Math.max(0, selecionadasProntas - fotosProntasInclusas)
+  const extras = cotasEntregaDefinidas
+    ? extrasEdicao + extrasProntas
+    : Math.max(0, fotoIds.size - fotosInclusas)
   const { valorTotal: valorExtras } = calcularValorExtras(
     data?.galeria.valorFotoExtra ?? 0,
     data?.galeria.faixasFotoExtra,
@@ -132,10 +151,14 @@ export function PublicSelectionPage() {
     Math.round((valorExtras - valorCoberto) * 100) / 100,
   )
   const extrasAbaixoDoCoberto = extras < quantidadeCoberta
-  const podeEnviar =
-    fotoIds.size >= fotosInclusas &&
-    videoIds.size <= videosInclusos &&
-    !extrasAbaixoDoCoberto
+  const podeEnviar = cotasEntregaDefinidas
+    ? selecionadasEdicao >= fotosSelecionaveis &&
+      selecionadasProntas >= fotosProntasInclusas &&
+      videoIds.size <= videosInclusos &&
+      !extrasAbaixoDoCoberto
+    : fotoIds.size >= fotosInclusas &&
+      videoIds.size <= videosInclusos &&
+      !extrasAbaixoDoCoberto
   // Uma seleção reaberta continua disponível para edição; só bloqueia quando
   // o cliente já enviou a seleção atual.
   const selecaoEnviada = data?.selecao?.status === 'enviada'
@@ -160,9 +183,24 @@ export function PublicSelectionPage() {
 
   const validarSelecao = (): boolean => {
     setErro('')
-    if (fotoIds.size < fotosInclusas) {
-      setErro(`Selecione todas as ${fotosInclusas} fotos inclusas.`)
-      return false
+    if (!cotasEntregaDefinidas) {
+      if (fotoIds.size < fotosInclusas) {
+        setErro(`Selecione todas as ${fotosInclusas} fotos inclusas.`)
+        return false
+      }
+    } else {
+      if (selecionadasEdicao < fotosSelecionaveis) {
+        setErro(
+          `Selecione as ${fotosSelecionaveis} fotos para edição inclusas no pacote.`,
+        )
+        return false
+      }
+      if (selecionadasProntas < fotosProntasInclusas) {
+        setErro(
+          `Selecione as ${fotosProntasInclusas} fotos já editadas inclusas no pacote.`,
+        )
+        return false
+      }
     }
     if (videoIds.size > videosInclusos) {
       setErro(`Selecione no máximo ${videosInclusos} vídeo(s).`)
@@ -525,6 +563,9 @@ export function PublicSelectionPage() {
           </span>
           <span className="rounded-full border border-[#E4D6C4] bg-white/60 px-3 py-1.5 backdrop-blur">
             {fotosInclusas} {fotosInclusas === 1 ? 'foto' : 'fotos'} inclusas
+            {cotasEntregaDefinidas
+              ? ` · ${fotosSelecionaveis} para edição + ${fotosProntasInclusas} já editadas`
+              : ''}
           </span>
           <span className="rounded-full border border-[#E4D6C4] bg-white/60 px-3 py-1.5 backdrop-blur">
             {fotoIds.size} {fotoIds.size === 1 ? 'selecionada' : 'selecionadas'}
@@ -557,7 +598,9 @@ export function PublicSelectionPage() {
               </h2>
             </div>
             <p className="hidden text-[11px] text-[#8A7863] sm:block">
-              As duas listas contam na mesma cota do pacote
+              {cotasEntregaDefinidas
+                ? `Cotas separadas: ${fotosSelecionaveis} para edição e ${fotosProntasInclusas} já editadas`
+                : 'As duas listas contam na mesma cota do pacote'}
             </p>
           </div>
 
@@ -567,6 +610,11 @@ export function PublicSelectionPage() {
                 Para edição ({fotosParaEdicao.length})
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-[#7A6A59]">
+                {cotasEntregaDefinidas
+                  ? `${selecionadasEdicao}/${fotosSelecionaveis} inclusas${
+                      extrasEdicao > 0 ? ` + ${extrasEdicao} extra(s)` : ''
+                    } · `
+                  : ''}
                 Estas fotos ainda serão editadas pelo estúdio após o envio da
                 seleção.
               </p>
@@ -593,6 +641,11 @@ export function PublicSelectionPage() {
                 Prontas para baixar ({fotosProntas.length})
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-[#7A6A59]">
+                {cotasEntregaDefinidas
+                  ? `${selecionadasProntas}/${fotosProntasInclusas} inclusas${
+                      extrasProntas > 0 ? ` + ${extrasProntas} extra(s)` : ''
+                    } · `
+                  : ''}
                 Estas fotos já estão editadas e ficam disponíveis para download
                 após o envio da seleção.
               </p>
@@ -658,9 +711,33 @@ export function PublicSelectionPage() {
           Resumo da seleção
         </p>
         <div className="mt-3 space-y-1">
+          {cotasEntregaDefinidas ? (
+            <p>
+              Inclusas:{' '}
+              <strong className="text-[#2B241D]">
+                {selecionadasEdicao}/{fotosSelecionaveis}
+              </strong>{' '}
+              para edição ·{' '}
+              <strong className="text-[#2B241D]">
+                {selecionadasProntas}/{fotosProntasInclusas}
+              </strong>{' '}
+              já editadas
+            </p>
+          ) : (
+            <p>
+              Inclusas:{' '}
+              <strong className="text-[#2B241D]">
+                {fotoIds.size}/{fotosInclusas}
+              </strong>
+            </p>
+          )}
           <p>
             Extras na seleção: <strong className="text-[#2B241D]">{extras}</strong>
-            {extras > 0 ? ` · ${formatBRL(valorExtras)}` : ''}
+            {extras > 0
+              ? cotasEntregaDefinidas
+                ? ` (${extrasEdicao} de edição + ${extrasProntas} já editadas) · ${formatBRL(valorExtras)}`
+                : ` · ${formatBRL(valorExtras)}`
+              : ''}
           </p>
           {quantidadeCoberta > 0 ? (
             <>
@@ -698,6 +775,12 @@ export function PublicSelectionPage() {
       <PublicSelectionBar
         fotosSelecionadas={fotoIds.size}
         fotosInclusas={fotosInclusas}
+        fotosEdicaoSelecionadas={selecionadasEdicao}
+        fotosSelecionaveis={cotasEntregaDefinidas ? fotosSelecionaveis : undefined}
+        fotosProntasSelecionadas={selecionadasProntas}
+        fotosProntasInclusas={
+          cotasEntregaDefinidas ? fotosProntasInclusas : undefined
+        }
         videosSelecionados={videoIds.size}
         videosInclusos={videosInclusos}
         videosDisponiveis={videos.length}
@@ -716,6 +799,10 @@ export function PublicSelectionPage() {
         fotos={fotoIds.size}
         videos={videoIds.size}
         fotosInclusas={fotosInclusas}
+        fotosSelecionaveis={cotasEntregaDefinidas ? fotosSelecionaveis : undefined}
+        fotosProntasInclusas={
+          cotasEntregaDefinidas ? fotosProntasInclusas : undefined
+        }
         videosInclusos={videosInclusos}
         extras={extras}
         valorExtras={valorExtras}

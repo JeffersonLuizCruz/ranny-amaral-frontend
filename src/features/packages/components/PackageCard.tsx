@@ -99,6 +99,17 @@ export function PackageCard({
             <Images className="size-3" />
             {pacote.quantidadeFotosInclusas} fotos
           </span>
+          {(pacote.quantidadeFotosProntasInclusas ?? 0) > 0 ? (
+            <span className="rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-100">
+              {pacote.quantidadeFotosSelecionaveis ??
+                Math.max(
+                  0,
+                  pacote.quantidadeFotosInclusas -
+                    (pacote.quantidadeFotosProntasInclusas ?? 0),
+                )}{' '}
+              para seleção + {pacote.quantidadeFotosProntasInclusas} prontas
+            </span>
+          ) : null}
           {pacote.quantidadeVideosInclusos > 0 ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-2 py-1 text-[11px] font-medium text-purple-700 ring-1 ring-purple-100">
               <Video className="size-3" />

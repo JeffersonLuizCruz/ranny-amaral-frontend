@@ -64,7 +64,11 @@ export interface SelecaoGaleria {
   protocolo?: string
   fotoIds: string[]
   videoIds: string[]
+  fotosEdicaoSelecionadas?: number
+  fotosProntasSelecionadas?: number
   fotosExtras: number
+  fotosExtrasEdicao?: number
+  fotosExtrasProntas?: number
   valorExtras: number
   enviadaEm?: string
 }
@@ -135,6 +139,7 @@ export type EventoGaleriaTipo =
   | 'midia_editada'
   | 'midia_editada_removida'
   | 'midia_finalidade_alterada'
+  | 'cotas_entrega_alteradas'
   | 'selecao_publicada'
   | 'selecao_reaberta'
   | 'selecao_enviada'
@@ -171,6 +176,9 @@ export interface GaleriaEnsaio {
   pacoteCorHex?: string
   status: GaleriaStatus
   fotosInclusas?: number
+  fotosProntasInclusas?: number
+  fotosSelecionaveis?: number
+  cotasEntregaDefinidas?: boolean
   videosInclusos?: number
   valorFotoExtra?: number
   faixasFotoExtra?: FaixaFotoExtra[]
@@ -197,6 +205,8 @@ export interface GaleriaEnsaio {
   tokenGaleria?: string
   prazoSelecaoEm?: string
   fotosSelecionadas?: number
+  fotosEdicaoSelecionadas?: number
+  fotosProntasSelecionadas?: number
   fotosProntas?: number
   fotosLiberadas?: number
   videosSelecionados?: number

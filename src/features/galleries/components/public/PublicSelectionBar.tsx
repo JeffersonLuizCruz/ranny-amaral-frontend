@@ -6,6 +6,10 @@ import { formatBRL } from '@/shared/lib/currency'
 interface PublicSelectionBarProps {
   fotosSelecionadas: number
   fotosInclusas: number
+  fotosEdicaoSelecionadas?: number
+  fotosSelecionaveis?: number
+  fotosProntasSelecionadas?: number
+  fotosProntasInclusas?: number
   videosSelecionados: number
   videosInclusos: number
   videosDisponiveis: number
@@ -19,6 +23,10 @@ interface PublicSelectionBarProps {
 export function PublicSelectionBar({
   fotosSelecionadas,
   fotosInclusas,
+  fotosEdicaoSelecionadas,
+  fotosSelecionaveis,
+  fotosProntasSelecionadas,
+  fotosProntasInclusas,
   videosSelecionados,
   videosInclusos,
   videosDisponiveis,
@@ -28,6 +36,8 @@ export function PublicSelectionBar({
   enviando,
   onEnviar,
 }: PublicSelectionBarProps) {
+  const cotasMistas =
+    fotosSelecionaveis !== undefined && fotosProntasInclusas !== undefined
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6">
       <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 rounded-2xl border border-[#E7DCCD] bg-[#FFFDF9]/95 px-4 py-3 shadow-[0_24px_60px_-28px_rgba(60,42,25,0.5)] backdrop-blur-md">
@@ -39,8 +49,17 @@ export function PublicSelectionBar({
             className="mt-0.5 text-sm font-semibold text-[#2B241D]"
             aria-live="polite"
           >
-            {fotosSelecionadas} de {fotosInclusas}{' '}
-            {fotosInclusas === 1 ? 'foto' : 'fotos'}
+            {cotasMistas ? (
+              <>
+                {fotosEdicaoSelecionadas ?? 0}/{fotosSelecionaveis} para edição ·{' '}
+                {fotosProntasSelecionadas ?? 0}/{fotosProntasInclusas} já editadas
+              </>
+            ) : (
+              <>
+                {fotosSelecionadas} de {fotosInclusas}{' '}
+                {fotosInclusas === 1 ? 'foto' : 'fotos'}
+              </>
+            )}
             {videosInclusos === 0 ? (
               videosDisponiveis > 0 ? (
                 <>

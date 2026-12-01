@@ -42,6 +42,7 @@ import { GalleryEditedVersionDialog } from '@/features/galleries/components/Gall
 import { GalleryEditedBatchUploadDialog } from '@/features/galleries/components/GalleryEditedBatchUploadDialog'
 import { GalleryClientLinkCard } from '@/features/galleries/components/GalleryClientLinkCard'
 import { GalleryDeliveryCard } from '@/features/galleries/components/GalleryDeliveryCard'
+import { GalleryDeliveryQuotaCard } from '@/features/galleries/components/GalleryDeliveryQuotaCard'
 import { GalleryDeliveryDialog } from '@/features/galleries/components/GalleryDeliveryDialog'
 import { FOTO_ACCEPT, VIDEO_ACCEPT } from '@/features/galleries/lib/mediaFile'
 import { formatarNumeroFoto } from '@/features/galleries/lib/format'
@@ -82,6 +83,7 @@ export function GalleryDetailPage() {
   const revokeDelivery = useGalleryStore((state) => state.revokeDelivery)
   const renovarLink = useGalleryStore((state) => state.renovarLink)
   const alterarFinalidade = useGalleryStore((state) => state.alterarFinalidade)
+  const ajustarCotasEntrega = useGalleryStore((state) => state.ajustarCotasEntrega)
   const addToast = useToastStore((state) => state.addToast)
   const isAdmin = useAuthStore((state) => state.usuario?.role === 'admin')
   const [editando, setEditando] = useState<MidiaGaleria | null>(null)
@@ -93,6 +95,7 @@ export function GalleryDetailPage() {
   const [entregarOpen, setEntregarOpen] = useState(false)
   const [baixandoSelecao, setBaixandoSelecao] = useState(false)
   const [reprocessandoLote, setReprocessandoLote] = useState(false)
+  const [salvandoCotas, setSalvandoCotas] = useState(false)
   const [expurgoOpen, setExpurgoOpen] = useState(false)
   const [filtroMidias, setFiltroMidias] = useState<
     'todas' | 'edicao' | 'prontas' | 'liberadas'
@@ -175,6 +178,18 @@ export function GalleryDetailPage() {
     return Number.isFinite(inicio) && Date.now() - inicio > LIMITE_PROCESSAMENTO_MS
   })
   const podeEditarMidias = ['aguardando_upload', 'em_selecao'].includes(galeria.status)
+  const podeEditarCotas =
+    podeEditarMidias && detalhe.selecao?.status !== 'enviada'
+  const fotosEdicaoDisponiveis = fotos.filter(
+    (midia) =>
+      midia.finalidade !== 'pronta' &&
+      midia.processamentoStatus === 'disponivel',
+  ).length
+  const fotosProntasDisponiveis = fotos.filter(
+    (midia) =>
+      midia.finalidade === 'pronta' &&
+      midia.processamentoStatus === 'disponivel',
+  ).length
   const podeEditarVersao = [
     'aguardando_upload',
     'em_selecao',
@@ -428,6 +443,9 @@ export function GalleryDetailPage() {
                 {detalhe.pacoteNome ?? 'Pacote removido'} ·{' '}
                 {galeria.fotosInclusas ?? 0} fotos e {galeria.videosInclusos ?? 0}{' '}
                 vídeos inclusos
+                {(galeria.fotosProntasInclusas ?? 0) > 0
+                  ? ` (${galeria.fotosSelecionaveis ?? 0} para seleção + ${galeria.fotosProntasInclusas} já editadas)`
+                  : ''}
                 {(galeria.videosInclusos ?? 0) > 0 ? ' (opcional)' : ''} · extra{' '}
                 {galeria.faixasFotoExtra && galeria.faixasFotoExtra.length > 0
                   ? `a partir de ${formatBRL(
@@ -472,6 +490,21 @@ export function GalleryDetailPage() {
       />
 
       <div className="space-y-4 p-4 sm:p-6">
+        <GalleryDeliveryQuotaCard
+          galeria={galeria}
+          fotosEdicaoDisponiveis={fotosEdicaoDisponiveis}
+          fotosProntasDisponiveis={fotosProntasDisponiveis}
+          podeEditar={podeEditarCotas}
+          salvando={salvandoCotas}
+          onSalvar={(fotosProntasInclusas) => {
+            setSalvandoCotas(true)
+            void executar(
+              () => ajustarCotasEntrega(galeria.id, fotosProntasInclusas),
+              'Cotas de entrega atualizadas.',
+            ).finally(() => setSalvandoCotas(false))
+          }}
+        />
+
         {selecionadasMidias.length > 0 ? (
           <GalleryDeliveryCard
             status={galeria.status}

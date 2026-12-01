@@ -10,6 +10,7 @@ import type {
 
 export interface CondicoesGaleria {
   fotosInclusas: number
+  fotosProntasInclusas?: number
   videosInclusos: number
   valorFotoExtra: number
   faixasFotoExtra?: FaixaFotoExtra[]
@@ -50,6 +51,10 @@ export function getCondicoesGaleria(
     fotosInclusas:
       condicoes?.quantidadeFotosInclusas ??
       pacote?.quantidadeFotosInclusas ??
+      0,
+    fotosProntasInclusas:
+      condicoes?.quantidadeFotosProntasInclusas ??
+      pacote?.quantidadeFotosProntasInclusas ??
       0,
     videosInclusos:
       condicoes?.quantidadeVideosInclusos ??
@@ -138,6 +143,99 @@ export function calcularResultadoSelecao(
     valorExtras: valorTotal,
     detalhamentoExtras: detalhamento,
   }
+}
+
+export interface CotasSelecao {
+  fotosInclusas: number
+  fotosProntasInclusas: number
+  fotosSelecionaveis: number
+}
+
+export interface ResultadoSelecaoMista extends ResultadoSelecao {
+  extrasEdicao: number
+  extrasProntas: number
+}
+
+/** Divisao rigida do pacote misto: cada categoria tem a sua cota inclusa. */
+export function cotasSelecao(condicoes: CondicoesGaleria): CotasSelecao {
+  const fotosInclusas = Math.max(0, condicoes.fotosInclusas)
+  const fotosProntasInclusas = Math.min(
+    Math.max(0, condicoes.fotosProntasInclusas ?? 0),
+    fotosInclusas,
+  )
+  return {
+    fotosInclusas,
+    fotosProntasInclusas,
+    fotosSelecionaveis: fotosInclusas - fotosProntasInclusas,
+  }
+}
+
+export function calcularSelecaoMista(
+  fotosEdicaoSelecionadas: number,
+  fotosProntasSelecionadas: number,
+  videosSelecionados: number,
+  condicoes: CondicoesGaleria,
+): ResultadoSelecaoMista {
+  const cotas = cotasSelecao(condicoes)
+  const extrasEdicao = Math.max(
+    0,
+    fotosEdicaoSelecionadas - cotas.fotosSelecionaveis,
+  )
+  const extrasProntas = Math.max(
+    0,
+    fotosProntasSelecionadas - cotas.fotosProntasInclusas,
+  )
+  const fotosExtras = extrasEdicao + extrasProntas
+  const { valorTotal, detalhamento } = calcularValorExtras(
+    condicoes.valorFotoExtra,
+    condicoes.faixasFotoExtra,
+    fotosExtras,
+  )
+  return {
+    fotosSelecionadas: fotosEdicaoSelecionadas + fotosProntasSelecionadas,
+    videosSelecionados,
+    fotosExtras,
+    extrasEdicao,
+    extrasProntas,
+    valorExtras: valorTotal,
+    detalhamentoExtras: detalhamento,
+  }
+}
+
+export function validarSelecaoMista(
+  fotosEdicaoSelecionadas: number,
+  fotosProntasSelecionadas: number,
+  videosSelecionados: number,
+  condicoes: CondicoesGaleria,
+): ValidacaoSelecao & { resultado: ResultadoSelecaoMista } {
+  const erros: string[] = []
+  const cotas = cotasSelecao(condicoes)
+  const resultado = calcularSelecaoMista(
+    fotosEdicaoSelecionadas,
+    fotosProntasSelecionadas,
+    videosSelecionados,
+    condicoes,
+  )
+
+  if (fotosEdicaoSelecionadas < cotas.fotosSelecionaveis) {
+    erros.push(
+      `Selecione as ${cotas.fotosSelecionaveis} fotos para edição inclusas no pacote.`,
+    )
+  }
+  if (fotosProntasSelecionadas < cotas.fotosProntasInclusas) {
+    erros.push(
+      `Selecione as ${cotas.fotosProntasInclusas} fotos já editadas inclusas no pacote.`,
+    )
+  }
+  if (videosSelecionados > condicoes.videosInclusos) {
+    erros.push(
+      condicoes.videosInclusos === 1
+        ? 'Selecione no máximo 1 vídeo incluso no pacote.'
+        : `Selecione no máximo ${condicoes.videosInclusos} vídeos inclusos no pacote.`,
+    )
+  }
+
+  return { ok: erros.length === 0, erros, resultado }
 }
 
 export function validarSelecao(
