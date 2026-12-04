@@ -22,6 +22,7 @@ interface GalleryMediaGridProps {
   lockedIds?: Set<string>
   onToggle?: (id: string) => void
   onRemove?: (midia: MidiaGaleria) => void
+  canRemove?: (midia: MidiaGaleria) => boolean
   onDownload?: (midia: MidiaGaleria) => void
   onEdit?: (midia: MidiaGaleria) => void
   onChangeFinalidade?: (midia: MidiaGaleria) => void
@@ -39,6 +40,7 @@ export function GalleryMediaGrid({
   lockedIds,
   onToggle,
   onRemove,
+  canRemove,
   onDownload,
   onEdit,
   onChangeFinalidade,
@@ -68,6 +70,7 @@ export function GalleryMediaGrid({
           locked={lockedIds?.has(midia.id) ?? false}
           onToggle={onToggle}
           onRemove={onRemove}
+          canRemove={canRemove}
           onDownload={onDownload}
           onEdit={onEdit}
           onChangeFinalidade={onChangeFinalidade}
@@ -88,6 +91,7 @@ function GalleryMediaTile({
   locked,
   onToggle,
   onRemove,
+  canRemove,
   onDownload,
   onEdit,
   onChangeFinalidade,
@@ -102,6 +106,7 @@ function GalleryMediaTile({
   locked: boolean
   onToggle?: (id: string) => void
   onRemove?: (midia: MidiaGaleria) => void
+  canRemove?: (midia: MidiaGaleria) => boolean
   onDownload?: (midia: MidiaGaleria) => void
   onEdit?: (midia: MidiaGaleria) => void
   onChangeFinalidade?: (midia: MidiaGaleria) => void
@@ -297,7 +302,7 @@ function GalleryMediaTile({
             <Download className="size-3" />
           </button>
         ) : null}
-        {onRemove ? (
+        {onRemove && (canRemove?.(midia) ?? true) ? (
           <button
             type="button"
             onClick={() => onRemove(midia)}

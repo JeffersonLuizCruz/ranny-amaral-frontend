@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { GaleriaEnsaio, MidiaGaleria } from '@/domain/galleries'
+import type { GaleriaEnsaio, GaleriaStatus, MidiaGaleria } from '@/domain/galleries'
 
 const { mockState, addToast, alterarFinalidade, authState } = vi.hoisted(() => ({
   addToast: vi.fn(),
@@ -193,6 +193,78 @@ describe('GalleryDetailPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Para edição (2)' }))
     expect(screen.getByText('foto-fora.jpg')).toBeInTheDocument()
+  })
+
+  it.each(['em_edicao', 'entregue'] as GaleriaStatus[])(
+    'permite enviar e remover vídeo em %s sem liberar o fluxo das fotos',
+    (status) => {
+      Object.assign(mockState, {
+        galeriaAtual: {
+          galeria: galeria({ status }),
+          links: [],
+          historico: [],
+        },
+        midias: [
+          midia({ id: 'foto', nomeArquivo: 'foto.jpg', numero: 1 }),
+          midia({
+            id: 'video',
+            tipo: 'video',
+            nomeArquivo: 'video.mp4',
+            numero: 2,
+          }),
+        ],
+      })
+
+      renderPage()
+
+      expect(screen.getByRole('button', { name: 'Enviar vídeo' })).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Enviar fotos' }),
+      ).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Remover video.mp4')).toBeInTheDocument()
+      expect(screen.queryByLabelText('Remover foto.jpg')).not.toBeInTheDocument()
+    },
+  )
+
+  it('não permite enviar nem remover vídeo em galeria cancelada', () => {
+    Object.assign(mockState, {
+      galeriaAtual: {
+        galeria: galeria({ status: 'cancelada' }),
+        links: [],
+        historico: [],
+      },
+      midias: [
+        midia({
+          id: 'video',
+          tipo: 'video',
+          nomeArquivo: 'video.mp4',
+          numero: 1,
+        }),
+      ],
+    })
+
+    renderPage()
+
+    expect(
+      screen.queryByRole('button', { name: 'Enviar vídeo' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Remover video.mp4')).not.toBeInTheDocument()
+  })
+
+  it('mantém o upload de fotos apenas antes da seleção', () => {
+    Object.assign(mockState, {
+      galeriaAtual: {
+        galeria: galeria({ status: 'em_selecao' }),
+        links: [],
+        historico: [],
+      },
+      midias: [midia({ id: 'foto', nomeArquivo: 'foto.jpg' })],
+    })
+
+    renderPage()
+
+    expect(screen.getByRole('button', { name: 'Enviar fotos' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Remover foto.jpg')).toBeInTheDocument()
   })
 
   it('entrega ao cliente pelo card em uma única ação', async () => {

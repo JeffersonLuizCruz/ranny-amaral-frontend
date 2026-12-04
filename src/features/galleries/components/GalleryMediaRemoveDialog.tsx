@@ -11,6 +11,7 @@ interface GalleryMediaRemoveDialogProps {
   midias: MidiaGaleria[]
   lote?: boolean
   selecaoRascunho?: boolean
+  aviso?: string
   removendo?: boolean
   onClose: () => void
   onConfirm: () => void
@@ -21,6 +22,7 @@ export function GalleryMediaRemoveDialog({
   midias,
   lote = false,
   selecaoRascunho = false,
+  aviso,
   removendo = false,
   onClose,
   onConfirm,
@@ -86,6 +88,7 @@ export function GalleryMediaRemoveDialog({
               fotos escolhidas.
             </li>
           ) : null}
+          {aviso ? <li>• {aviso}</li> : null}
         </ul>
 
         {lote ? (

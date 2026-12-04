@@ -73,4 +73,25 @@ describe('GalleryMediaGrid', () => {
       screen.queryByRole('button', { name: 'Reprocessar foto.jpg' }),
     ).not.toBeInTheDocument()
   })
+
+  it('esconde a remoção por mídia quando canRemove recusa', () => {
+    const foto = midia()
+    const video = midia({
+      id: 'video-1',
+      tipo: 'video',
+      nomeArquivo: 'video.mp4',
+      numero: 2,
+    })
+
+    render(
+      <GalleryMediaGrid
+        midias={[foto, video]}
+        onRemove={vi.fn()}
+        canRemove={(item) => item.tipo === 'video'}
+      />,
+    )
+
+    expect(screen.getByLabelText('Remover video.mp4')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Remover foto.jpg')).not.toBeInTheDocument()
+  })
 })

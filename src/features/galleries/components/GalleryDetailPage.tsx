@@ -178,6 +178,11 @@ export function GalleryDetailPage() {
     return Number.isFinite(inicio) && Date.now() - inicio > LIMITE_PROCESSAMENTO_MS
   })
   const podeEditarMidias = ['aguardando_upload', 'em_selecao'].includes(galeria.status)
+  const podeEnviarVideo =
+    !['cancelada', 'expurgada'].includes(galeria.status) &&
+    !['agendado', 'executando'].includes(galeria.expurgoStatus ?? '')
+  const podeRemoverMidia = (midia: MidiaGaleria) =>
+    midia.tipo === 'video' ? podeEnviarVideo : podeEditarMidias
   const podeEditarCotas =
     podeEditarMidias && detalhe.selecao?.status !== 'enviada'
   const fotosEdicaoDisponiveis = fotos.filter(
@@ -577,13 +582,6 @@ export function GalleryDetailPage() {
                   />
                   <GalleryMediaUploader
                     galleryId={galeria.id}
-                    label="Enviar vídeo"
-                    finalidade="edicao"
-                    tipo="video"
-                    accept={VIDEO_ACCEPT}
-                  />
-                  <GalleryMediaUploader
-                    galleryId={galeria.id}
                     label="Enviar já editadas"
                     finalidade="pronta"
                     tipo="foto"
@@ -605,10 +603,19 @@ export function GalleryDetailPage() {
                   ) : null}
                 </>
               ) : null}
+              {podeEnviarVideo ? (
+                <GalleryMediaUploader
+                  galleryId={galeria.id}
+                  label="Enviar vídeo"
+                  finalidade="edicao"
+                  tipo="video"
+                  accept={VIDEO_ACCEPT}
+                />
+              ) : null}
             </div>
           </div>
 
-          {podeEditarMidias && (galeria.videosInclusos ?? 0) <= 0 ? (
+          {podeEnviarVideo && (galeria.videosInclusos ?? 0) <= 0 ? (
             <p className="mt-2 rounded-xl bg-canvas/70 px-3 py-2 text-[11px] text-muted ring-1 ring-line">
               O pacote não inclui vídeo, mas você pode enviar mesmo assim. O vídeo
               é entregue como original, já editado.
@@ -640,8 +647,11 @@ export function GalleryDetailPage() {
               selectedIds={selecionadas}
               numerarFotos
               onRemove={
-                podeEditarMidias ? (midia) => setMidiaParaRemover(midia) : undefined
+                podeEditarMidias || podeEnviarVideo
+                  ? (midia) => setMidiaParaRemover(midia)
+                  : undefined
               }
+              canRemove={podeRemoverMidia}
               onEdit={
                 podeEditarVersao
                   ? (midia) => {
@@ -1094,6 +1104,15 @@ export function GalleryDetailPage() {
           midias={[midiaParaRemover]}
           selecaoRascunho={
             podeEditarMidias && detalhe.selecao?.status === 'rascunho'
+          }
+          aviso={
+            midiaParaRemover.tipo === 'video'
+              ? galeria.status === 'entregue'
+                ? 'O vídeo sai imediatamente do link do cliente e o ZIP baixado deixa de valer para o expurgo; ele precisará baixar novamente.'
+                : ['selecao_enviada', 'em_edicao'].includes(galeria.status)
+                  ? 'O vídeo também sai da seleção atual do cliente.'
+                  : undefined
+              : undefined
           }
           removendo={removendoMidia}
           onClose={() => setMidiaParaRemover(null)}
