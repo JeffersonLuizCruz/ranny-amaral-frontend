@@ -64,7 +64,7 @@ export function AppointmentDrawer() {
   )
 
   useEffect(() => {
-    if (drawer.mode !== 'edit' || !appointmentId) return
+    if (!appointmentId) return
     const contratoId =
       appointmentContratoId ??
       useContractStore

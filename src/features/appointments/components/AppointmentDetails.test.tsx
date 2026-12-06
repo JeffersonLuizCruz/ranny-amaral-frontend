@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Contrato } from '@/domain/contracts'
@@ -124,6 +124,19 @@ function contratoRascunho(): Contrato {
   } as unknown as Contrato
 }
 
+function contratoAceito(): Contrato {
+  return {
+    ...contratoRascunho(),
+    statusAceite: 'aceito',
+  } as unknown as Contrato
+}
+
+function DestinoContrato() {
+  const location = useLocation()
+  const state = location.state as { abrirSubstituicao?: boolean } | null
+  return <div>{state?.abrirSubstituicao ? 'Substituição aberta' : 'Contrato'}</div>
+}
+
 describe('AppointmentDetails', () => {
   beforeEach(() => {
     clientesById.clear()
@@ -166,6 +179,64 @@ describe('AppointmentDetails', () => {
     expect(screen.getByText('Contrato em rascunho')).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /Copiar link do contrato/ }),
+    ).toBeInTheDocument()
+  })
+
+  it('oferece Substituir contrato e esconde Cancelar ensaio quando o contrato está aceito', async () => {
+    contratos.push(contratoAceito())
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+
+    render(
+      <MemoryRouter initialEntries={['/agenda']}>
+        <Routes>
+          <Route
+            path="/agenda"
+            element={
+              <AppointmentDetails
+                appointment={agendamento({
+                  contratoId: 'ct-1',
+                  status: 'confirmado',
+                })}
+                onEdit={vi.fn()}
+                onDelete={vi.fn()}
+                onStatusChange={vi.fn()}
+                onCancelar={vi.fn().mockResolvedValue(undefined)}
+                onClose={onClose}
+              />
+            }
+          />
+          <Route path="/contratos/:id" element={<DestinoContrato />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(
+      screen.getByRole('button', { name: /Substituir contrato/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Cancelar ensaio/ }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Substituir contrato/ }))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Substituição aberta')).toBeInTheDocument()
+  })
+
+  it('não oferece substituição para contrato aceito em ensaio realizado', () => {
+    contratos.push(contratoAceito())
+
+    renderDetalhes(agendamento({ contratoId: 'ct-1', status: 'realizado' }))
+
+    expect(
+      screen.queryByRole('button', { name: /Substituir contrato/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Cancelar ensaio/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByText(/O ensaio já foi realizado/),
     ).toBeInTheDocument()
   })
 

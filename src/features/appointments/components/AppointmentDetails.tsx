@@ -93,6 +93,18 @@ export function AppointmentDetails({
   const saldoLiquidado = contrato?.saldoQuitado ?? appointment.saldoQuitado
   const podeCriarGaleria =
     appointment.status === 'realizado' && entradaLiquidada && saldoLiquidado
+  const contratoAceito = contrato?.statusAceite === 'aceito'
+  const podeSubstituir =
+    contratoAceito &&
+    Boolean(contrato) &&
+    appointment.status !== 'realizado' &&
+    appointment.status !== 'cancelado' &&
+    Boolean(contrato?.agendamentoId)
+  const textoSubstituicao = podeSubstituir
+    ? 'Para trocar o pacote ou corrigir valores, use Substituir contrato. O valor já pago será transferido para o novo contrato.'
+    : appointment.status === 'realizado'
+      ? 'O ensaio já foi realizado; não há substituição de contrato disponível.'
+      : 'Este contrato não está vinculado a um agendamento substituível.'
   const contatoNome = cliente?.nome ?? appointment.contato?.nome
   const contatoWhatsapp = cliente?.whatsapp || appointment.contato?.whatsapp
   const message = `Olá${contatoNome ? `, ${contatoNome}` : ''}! Sobre o seu ensaio${
@@ -126,6 +138,14 @@ export function AppointmentDetails({
           : 'Não foi possível copiar o link do contrato.',
       )
     }
+  }
+
+  const handleSubstituirContrato = () => {
+    if (!contrato || !podeSubstituir) return
+    onClose()
+    navigate(`/contratos/${contrato.id}`, {
+      state: { abrirSubstituicao: true },
+    })
   }
 
   const podeCancelar =
@@ -339,6 +359,38 @@ export function AppointmentDetails({
               {new Date(appointment.canceladoEm).toLocaleString('pt-BR')}
             </p>
           ) : null}
+        </div>
+      ) : contratoAceito && contrato ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-800">
+            <FileSignature className="size-4" />
+            Contrato assinado
+          </p>
+          <p className="mt-1 text-xs text-emerald-900/80">{textoSubstituicao}</p>
+          {podeSubstituir ? (
+            <p className="mt-1 text-[11px] text-emerald-900/70">
+              Cancelamento com reembolso ou retenção exige tratamento financeiro e não é feito por aqui.
+            </p>
+          ) : null}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {podeSubstituir ? (
+              <Button size="sm" onClick={handleSubstituirContrato}>
+                <FileSignature className="size-3.5" />
+                Substituir contrato
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                onClose()
+                navigate(`/contratos/${contrato.id}`)
+              }}
+            >
+              <FileSignature className="size-3.5" />
+              Abrir contrato
+            </Button>
+          </div>
         </div>
       ) : podeCancelar ? (
         <div className="rounded-xl border border-dashed border-red-200 p-3">

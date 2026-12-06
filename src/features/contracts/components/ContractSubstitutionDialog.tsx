@@ -134,7 +134,7 @@ export function ContractSubstitutionDialog({
     setSalvando(true)
     try {
       const novo = await substituirContrato(contrato.id, motivo.trim(), draft)
-      addToast('Contrato substituído. O novo contrato está em rascunho.')
+      addToast('Contrato substituído. Gere o link do novo contrato e envie ao cliente.')
       onClose()
       navigate(`/contratos/${novo.id}`)
     } catch (error) {

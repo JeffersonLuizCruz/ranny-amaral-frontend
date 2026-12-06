@@ -24,6 +24,7 @@ import {
 } from '@/shared/lib/date'
 import { useToastStore } from '@/shared/store/toastStore'
 import { mensagemDeErro } from '@/shared/api/errors'
+import { useAppointmentStore } from '@/features/appointments/store/appointmentStore'
 import { useContractStore } from '@/features/contracts/store/contractStore'
 import { ContractAcceptancePanel } from '@/features/contracts/components/ContractAcceptancePanel'
 import { ContractPreview } from '@/features/contracts/components/ContractPreview'
@@ -41,21 +42,59 @@ export function ContractDetailPage() {
   const location = useLocation()
   const hashScrolled = useRef(false)
   const [substituindo, setSubstituindo] = useState(false)
+  const [avisoSubstituicao, setAvisoSubstituicao] = useState<string | null>(null)
   const contratos = useContractStore((state) => state.contratos)
   const carregando = useContractStore((state) => state.carregando)
   const cancelarEnvio = useContractStore((state) => state.cancelarEnvio)
   const deleteContract = useContractStore((state) => state.deleteContract)
   const duplicateContract = useContractStore((state) => state.duplicateContract)
   const recarregarContrato = useContractStore((state) => state.recarregarContrato)
+  const appointments = useAppointmentStore((state) => state.appointments)
   const addToast = useToastStore((state) => state.addToast)
 
   const contrato = contratos.find((item) => item.id === contratoId)
+  const agendamento = contrato?.agendamentoId
+    ? appointments.find((item) => item.id === contrato.agendamentoId)
+    : undefined
+  const agendamentoPermiteSubstituicao =
+    !agendamento ||
+    (agendamento.status !== 'realizado' && agendamento.status !== 'cancelado')
 
   useEffect(() => {
-    if (!contrato) {
-      void recarregarContrato(contratoId).catch(() => undefined)
+    void recarregarContrato(contratoId).catch(() => undefined)
+  }, [contratoId, recarregarContrato])
+
+  useEffect(() => {
+    const state = location.state as { abrirSubstituicao?: boolean } | null
+    if (!state?.abrirSubstituicao || !contrato) return
+
+    const podeSubstituir =
+      contrato.statusAceite === 'aceito' &&
+      Boolean(contrato.agendamentoId) &&
+      agendamentoPermiteSubstituicao
+
+    if (!podeSubstituir) {
+      setSubstituindo(false)
+      setAvisoSubstituicao(
+        contrato.statusAceite !== 'aceito'
+          ? 'Este contrato não está assinado; a substituição não está disponível.'
+          : !contrato.agendamentoId
+            ? 'Este contrato não está vinculado a um agendamento substituível.'
+            : 'O ensaio já foi realizado ou cancelado; não é possível substituir o contrato.',
+      )
+    } else {
+      setAvisoSubstituicao(null)
+      setSubstituindo(true)
     }
-  }, [contrato, contratoId, recarregarContrato])
+
+    navigate(location.pathname, { replace: true, state: null })
+  }, [
+    agendamentoPermiteSubstituicao,
+    contrato,
+    location.pathname,
+    location.state,
+    navigate,
+  ])
 
   useEffect(() => {
     if (location.hash !== '#pagamento' || !contrato || hashScrolled.current) return
@@ -96,10 +135,16 @@ export function ContractDetailPage() {
   const canDelete = contrato.statusAceite === 'rascunho'
   const canCancelarEnvio = ['pendente', 'expirado'].includes(contrato.statusAceite)
   const canSubstituir =
-    contrato.statusAceite === 'aceito' && Boolean(contrato.agendamentoId)
+    contrato.statusAceite === 'aceito' &&
+    Boolean(contrato.agendamentoId) &&
+    agendamentoPermiteSubstituicao
   const canDuplicate = ['aceito', 'cancelado', 'expirado'].includes(
     contrato.statusAceite,
   )
+  const contratoSubstituido =
+    contrato.statusAceite === 'rascunho' &&
+    !contrato.solicitacaoAtualId &&
+    contrato.historico.some((evento) => evento.tipo === 'contrato_substituido')
 
   const handleCopyLink = async () => {
     try {
@@ -227,12 +272,45 @@ export function ContractDetailPage() {
         </div>
       </div>
 
+      {avisoSubstituicao ? (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900"
+        >
+          {avisoSubstituicao}
+        </div>
+      ) : null}
+
+      {contratoSubstituido ? (
+        <div
+          role="status"
+          className="mb-4 rounded-xl border border-violet-200 bg-violet-50/70 p-3 text-xs text-violet-900"
+        >
+          <p className="font-semibold">Contrato substituído</p>
+          <p className="mt-1">
+            O novo contrato está em rascunho. Gere o link e envie ao cliente para o
+            novo aceite.
+          </p>
+          <Button size="sm" className="mt-2" onClick={handleCopyLink}>
+            <Copy className="size-3.5" />
+            Gerar link do novo contrato
+          </Button>
+        </div>
+      ) : null}
+
       {contrato.statusAceite === 'aceito' ? (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
           Contrato assinado. A exclusão é bloqueada para preservar o documento e o
-          histórico financeiro. Para troca de pacote ou correção de erro, use
-          <strong> Substituir contrato</strong>; o valor já pago será transferido
-          para o novo contrato.
+          histórico financeiro.{' '}
+          {canSubstituir
+            ? 'Para troca de pacote ou correção de erro, use '
+            : 'A substituição não está disponível para este ensaio. '}
+          {canSubstituir ? (
+            <strong>Substituir contrato</strong>
+          ) : null}
+          {canSubstituir
+            ? '; o valor já pago será transferido para o novo contrato.'
+            : null}
         </div>
       ) : null}
 
