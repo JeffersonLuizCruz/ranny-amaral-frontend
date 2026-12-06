@@ -13,6 +13,7 @@ import { isValidWhatsApp, whatsappLink } from '@/shared/lib/whatsapp'
 import { useToastStore } from '@/shared/store/toastStore'
 import { ContractStatusBadges } from '@/features/contracts/components/ContractStatusBadge'
 import { copyContractLink, getContractLink } from '@/features/contracts/lib/shareLink'
+import { useContractStore } from '@/features/contracts/store/contractStore'
 import {
   mensagemLembreteContrato,
   tipoLembreteContrato,
@@ -25,6 +26,7 @@ interface ContractCardProps {
 export function ContractCard({ contrato }: ContractCardProps) {
   const { snapshot } = contrato
   const addToast = useToastStore((state) => state.addToast)
+  const recarregarContrato = useContractStore((state) => state.recarregarContrato)
   const emAnalise = contratoComComprovanteEmAnalise(contrato)
   const tipoLembrete = tipoLembreteContrato(contrato)
   const whatsapp = snapshot.cliente.whatsapp
@@ -35,8 +37,12 @@ export function ContractCard({ contrato }: ContractCardProps) {
   const handleCopyLink = async () => {
     try {
       const link = await copyContractLink(contrato)
-      if (link) addToast('Link do contrato copiado.')
-      else addToast('Não foi possível gerar o link do contrato.')
+      if (link) {
+        addToast('Link do contrato copiado.')
+        await recarregarContrato(contrato.id).catch(() => undefined)
+      } else {
+        addToast('Não foi possível gerar o link do contrato.')
+      }
     } catch (error) {
       addToast(
         error instanceof Error
@@ -71,6 +77,7 @@ export function ContractCard({ contrato }: ContractCardProps) {
 
       janela.location.replace(whatsappLink(whatsapp, mensagem))
       janela.opener = null
+      void recarregarContrato(contrato.id).catch(() => undefined)
     } catch (error) {
       janela.close()
       addToast(mensagemDeErro(error))

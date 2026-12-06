@@ -55,6 +55,7 @@ interface AppointmentFormProps {
   defaultClienteId?: string | null
   onSubmit: (draft: AgendamentoDraft) => void
   onCancel: () => void
+  submitDisabled?: boolean
 }
 
 export function AppointmentForm({
@@ -64,6 +65,7 @@ export function AppointmentForm({
   defaultClienteId,
   onSubmit,
   onCancel,
+  submitDisabled = false,
 }: AppointmentFormProps) {
   const percentualPadrao = useStudioStore((state) => state.estudio.percentualEntradaPadrao)
   const pacotes = usePackageStore((state) => state.pacotes)
@@ -261,6 +263,7 @@ export function AppointmentForm({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (submitDisabled) return
     const result = validateAppointmentForm(values)
 
     if (!result.draft) {
@@ -636,7 +639,7 @@ export function AppointmentForm({
         <Button variant="ghost" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit">
+        <Button type="submit" disabled={submitDisabled}>
           <Check className="size-4" />
           {appointment ? 'Salvar alterações' : 'Criar ensaio'}
         </Button>

@@ -66,6 +66,7 @@ interface SnapshotPacoteDto {
   quantidadeFotosInclusas: number
   quantidadeVideosInclusos: number
   valorFotoExtra: number
+  faixasFotoExtra: { quantidadeMinima: number; valorUnitario: number }[] | null
   promocaoAplicada: SnapshotPromocaoDto | null
   valorEfetivo: number | null
 }
@@ -170,6 +171,7 @@ interface ContratoRequestPayload {
   pacoteId: string | null
   modeloId: string
   titulo: string
+  snapshot: ContratoSnapshot | null
   valorTotal: number
   valorEntrada: number
   percentualEntrada: number
@@ -223,6 +225,7 @@ function toSnapshot(dto: SnapshotDto): ContratoSnapshot {
           quantidadeFotosInclusas: dto.pacote.quantidadeFotosInclusas,
           quantidadeVideosInclusos: dto.pacote.quantidadeVideosInclusos,
           valorFotoExtra: dto.pacote.valorFotoExtra,
+          faixasFotoExtra: dto.pacote.faixasFotoExtra ?? undefined,
           promocaoAplicada: dto.pacote.promocaoAplicada
             ? {
                 valorPromocional: dto.pacote.promocaoAplicada.valorPromocional,
@@ -325,13 +328,17 @@ export function toSolicitacao(dto: SolicitacaoAceiteDto): SolicitacaoAceite {
   }
 }
 
-function toRequest(draft: ContratoDraft): ContratoRequestPayload {
+function toRequest(
+  draft: ContratoDraft,
+  options: { includeSnapshot?: boolean } = {},
+): ContratoRequestPayload {
   return {
     clienteId: draft.clienteId ?? null,
     agendamentoId: draft.agendamentoId ?? null,
     pacoteId: draft.pacoteId ?? null,
     modeloId: draft.modeloId,
     titulo: draft.titulo,
+    snapshot: options.includeSnapshot ? (draft.snapshot ?? null) : null,
     valorTotal: draft.valorTotal,
     valorEntrada: draft.valorEntrada,
     percentualEntrada: draft.percentualEntrada,
@@ -411,7 +418,12 @@ export async function atualizarContrato(
   id: string,
   draft: ContratoDraft,
 ): Promise<Contrato> {
-  return toContrato(await http.put<ContratoDto>(`/contratos/${id}`, toRequest(draft)))
+  return toContrato(
+    await http.put<ContratoDto>(
+      `/contratos/${id}`,
+      toRequest(draft, { includeSnapshot: true }),
+    ),
+  )
 }
 
 export async function excluirContrato(id: string): Promise<void> {
@@ -464,11 +476,7 @@ export async function substituirContrato(
   return toContrato(
     await http.post<ContratoDto>(`/contratos/${id}/substituir`, {
       motivo,
-      novoContrato: {
-        ...toRequest(draft),
-        snapshot: draft.snapshot,
-        clausulas: draft.clausulas,
-      },
+      novoContrato: toRequest(draft, { includeSnapshot: true }),
     }),
   )
 }

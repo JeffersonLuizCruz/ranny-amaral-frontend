@@ -69,6 +69,8 @@ function buildSnapshot(input: BuildContractInput): ContratoSnapshot {
         pacote.quantidadeVideosInclusos,
       valorFotoExtra:
         appointment.condicoesPacote?.valorFotoExtra ?? pacote.valorFotoExtra,
+      faixasFotoExtra:
+        appointment.condicoesPacote?.faixasFotoExtra ?? pacote.faixasFotoExtra,
       promocaoAplicada: appointment.condicoesPacote?.promocaoAplicada,
       valorEfetivo: valorPacoteSnapshot(appointment, pacote),
     },
@@ -141,6 +143,8 @@ export function buildContractDraftFromAppointment(
         pacote.quantidadeVideosInclusos,
       valorFotoExtra:
         appointment.condicoesPacote?.valorFotoExtra ?? pacote.valorFotoExtra,
+      faixasFotoExtra:
+        appointment.condicoesPacote?.faixasFotoExtra ?? pacote.faixasFotoExtra,
       promocaoAplicada: appointment.condicoesPacote?.promocaoAplicada,
       valorEfetivo: valorPacoteSnapshot(appointment, pacote),
     },

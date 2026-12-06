@@ -63,6 +63,7 @@ export function AppointmentDetails({
   const { clientesById, pacotesById } = useCrmLookups()
   const navigate = useNavigate()
   const contratos = useContractStore((state) => state.contratos)
+  const recarregarContrato = useContractStore((state) => state.recarregarContrato)
   const cliente = appointment.clienteId
     ? clientesById.get(appointment.clienteId)
     : undefined
@@ -112,8 +113,12 @@ export function AppointmentDetails({
 
     try {
       const link = await copyContractLink(contrato)
-      if (link) addToast('Link do contrato copiado.')
-      else addToast('Não foi possível gerar o link do contrato.')
+      if (link) {
+        addToast('Link do contrato copiado.')
+        await recarregarContrato(contrato.id).catch(() => undefined)
+      } else {
+        addToast('Não foi possível gerar o link do contrato.')
+      }
     } catch (error) {
       addToast(
         error instanceof Error

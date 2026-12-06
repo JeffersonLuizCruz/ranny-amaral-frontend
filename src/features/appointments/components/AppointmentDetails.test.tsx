@@ -6,21 +6,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Contrato } from '@/domain/contracts'
 import type { AgendamentoEnsaio, Cliente, PacoteFotografico } from '@/domain/types'
 
-const { addToast, createGallery, clientesById, pacotesById, contratos } = vi.hoisted(() => ({
-  addToast: vi.fn(),
-  createGallery: vi.fn().mockResolvedValue(undefined),
-  clientesById: new Map<string, Cliente>(),
-  pacotesById: new Map<string, PacoteFotografico>(),
-  contratos: [] as Contrato[],
-}))
+const { addToast, createGallery, clientesById, pacotesById, contratos, recarregarContrato } =
+  vi.hoisted(() => ({
+    addToast: vi.fn(),
+    createGallery: vi.fn().mockResolvedValue(undefined),
+    clientesById: new Map<string, Cliente>(),
+    pacotesById: new Map<string, PacoteFotografico>(),
+    contratos: [] as Contrato[],
+    recarregarContrato: vi.fn().mockResolvedValue(undefined),
+  }))
 
 vi.mock('@/features/appointments/lib/lookups', () => ({
   useCrmLookups: () => ({ clientesById, pacotesById }),
 }))
 
 vi.mock('@/features/contracts/store/contractStore', () => ({
-  useContractStore: (selector: (state: { contratos: Contrato[] }) => unknown) =>
-    selector({ contratos }),
+  useContractStore: (selector: (state: {
+    contratos: Contrato[]
+    recarregarContrato: typeof recarregarContrato
+  }) => unknown) => selector({ contratos, recarregarContrato }),
 }))
 
 vi.mock('@/features/galleries/store/galleryStore', () => ({

@@ -62,6 +62,7 @@ interface ContractState {
   carregarContratos: () => Promise<void>
   carregarPaginaContratos: (filtros?: FiltrosContratosPagina) => Promise<void>
   recarregarContrato: (id: string) => Promise<void>
+  aplicarContrato: (contrato: Contrato) => void
   createContract: (draft: ContratoDraft) => Promise<Contrato>
   updateContract: (id: string, draft: ContratoDraft) => Promise<Contrato>
   deleteContract: (id: string) => Promise<void>
@@ -94,6 +95,19 @@ function substituir(contratos: Contrato[], atualizado: Contrato): Contrato[] {
   return ordenar(
     contratos.map((contrato) => (contrato.id === atualizado.id ? atualizado : contrato)),
   )
+}
+
+function atualizarNaPagina(
+  pagina: Pagina<Contrato> | null,
+  atualizado: Contrato,
+): Pagina<Contrato> | null {
+  if (!pagina) return null
+  return {
+    ...pagina,
+    itens: pagina.itens.map((contrato) =>
+      contrato.id === atualizado.id ? atualizado : contrato,
+    ),
+  }
 }
 
 /**
@@ -173,6 +187,7 @@ export const useContractStore = create<ContractState>()((set, get) => ({
         contratos: state.contratos.some((contrato) => contrato.id === atualizado.id)
           ? substituir(state.contratos, atualizado)
           : ordenar([...state.contratos, atualizado]),
+        paginaContratos: atualizarNaPagina(state.paginaContratos, atualizado),
         erro: null,
       }))
       sincronizarAgendamento(atualizado)
@@ -180,6 +195,17 @@ export const useContractStore = create<ContractState>()((set, get) => ({
       set({ erro: mensagemDeErro(error) })
       throw error
     }
+  },
+
+  aplicarContrato: (atualizado) => {
+    set((state) => ({
+      contratos: state.contratos.some((contrato) => contrato.id === atualizado.id)
+        ? substituir(state.contratos, atualizado)
+        : ordenar([...state.contratos, atualizado]),
+      paginaContratos: atualizarNaPagina(state.paginaContratos, atualizado),
+      erro: null,
+    }))
+    sincronizarAgendamento(atualizado)
   },
 
   createContract: async (draft) => {
@@ -197,7 +223,11 @@ export const useContractStore = create<ContractState>()((set, get) => ({
   updateContract: async (id, draft) => {
     try {
       const atualizado = await atualizarContrato(id, draft)
-      set((state) => ({ contratos: substituir(state.contratos, atualizado), erro: null }))
+      set((state) => ({
+        contratos: substituir(state.contratos, atualizado),
+        paginaContratos: atualizarNaPagina(state.paginaContratos, atualizado),
+        erro: null,
+      }))
       sincronizarAgendamento(atualizado)
       return atualizado
     } catch (error) {

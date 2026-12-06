@@ -5,6 +5,7 @@ import type {
 import type { Contrato } from '@/domain/contracts'
 import { useAppointmentStore } from '@/features/appointments/store/appointmentStore'
 import { useClientStore } from '@/features/clients/store/clientStore'
+import { buscarContrato } from '@/features/contracts/api/contratosApi'
 import { buildContractDraftFromAppointment } from '@/features/contracts/lib/contractBuilder'
 import { useContractStore } from '@/features/contracts/store/contractStore'
 import { useStudioStore } from '@/features/contracts/store/studioStore'
@@ -15,6 +16,7 @@ export interface BookingResult {
   appointment: AgendamentoEnsaio
   contract: Contrato | null
   contractLocked?: boolean
+  contractLockReason?: string
 }
 
 function findDefaultTemplate(modeloId?: string) {
@@ -88,50 +90,111 @@ export async function updateBookingWithContract(
     throw new Error('Ensaio não encontrado.')
   }
 
-  const contract = useContractStore
-    .getState()
-    .contratos.find((item) => item.agendamentoId === id)
+  const contratos = useContractStore.getState().contratos
+  let contract =
+    (existing.contratoId
+      ? contratos.find((item) => item.id === existing.contratoId)
+      : undefined) ?? contratos.find((item) => item.agendamentoId === id)
 
-  if (contract && contract.statusAceite !== 'rascunho') {
-    return { appointment: existing, contract, contractLocked: true }
+  if (!contract && existing.contratoId) {
+    contract = await buscarContrato(existing.contratoId)
+    useContractStore.getState().aplicarContrato(contract)
+  }
+
+  if (existing.contratoId && !contract) {
+    throw new Error(
+      'Não foi possível carregar o contrato vinculado a este ensaio. Recarregue a página e tente novamente.',
+    )
+  }
+
+  if (
+    contract &&
+    ['aceito', 'cancelado', 'substituido'].includes(contract.statusAceite)
+  ) {
+    return {
+      appointment: existing,
+      contract,
+      contractLocked: true,
+      contractLockReason:
+        contract.statusAceite === 'aceito'
+          ? 'Contrato assinado. Para trocar pacote ou corrigir valores, use Substituir contrato.'
+          : 'Contrato encerrado. Emita um novo contrato para alterar este ensaio.',
+    }
+  }
+
+  // A proposta e montada a partir do formulario, antes de persistir o ensaio.
+  // Assim o contrato e atualizado primeiro e o link ativo morre antes de
+  // qualquer alteracao na agenda.
+  const proposta: AgendamentoEnsaio = {
+    ...existing,
+    ...draft,
+    id: existing.id,
+    contratoId: existing.contratoId,
+    condicoesPacote: draft.condicoesPacote ?? existing.condicoesPacote,
+    pagamentoFinal: draft.pagamentoFinal ?? existing.pagamentoFinal,
+  }
+
+  if (contract) {
+    const template = findDefaultTemplate(contract.modeloId)
+    const pacote = usePackageStore
+      .getState()
+      .pacotes.find((item) => item.id === proposta.pacoteId)
+    const cliente = proposta.clienteId
+      ? useClientStore
+          .getState()
+          .clientes.find((item) => item.id === proposta.clienteId)
+      : undefined
+
+    if (!template || !pacote) {
+      return {
+        appointment: existing,
+        contract,
+        contractLocked: true,
+        contractLockReason:
+          'Não foi possível localizar o modelo ou o pacote para sincronizar o contrato.',
+      }
+    }
+
+    const contractDraft = buildContractDraftFromAppointment({
+      numero: contract.numero,
+      appointment: proposta,
+      pacote,
+      cliente,
+      studio: useStudioStore.getState().estudio,
+      template,
+    })
+
+    const updated = await useContractStore
+      .getState()
+      .updateContract(contract.id, contractDraft)
+      .catch(async (error: unknown) => {
+        await useContractStore
+          .getState()
+          .recarregarContrato(contract.id)
+          .catch(() => undefined)
+        throw error
+      })
+
+    try {
+      await appointmentStore.updateAppointment(id, draft)
+    } catch {
+      throw new Error(
+        'Contrato atualizado e link anterior invalidado, mas o ensaio não foi salvo. Revise e tente novamente.',
+      )
+    }
+
+    const appointment =
+      useAppointmentStore.getState().appointments.find((item) => item.id === id) ??
+      proposta
+
+    return { appointment, contract: updated }
   }
 
   await appointmentStore.updateAppointment(id, draft)
   const appointment =
-    useAppointmentStore.getState().appointments.find((item) => item.id === id) ?? existing
-
-  if (!contract) {
-    const created = await buildContractForAppointment(appointment)
-    if (created) appointmentStore.linkContract(appointment.id, created.id)
-    return { appointment, contract: created }
-  }
-
-  const template = findDefaultTemplate(contract.modeloId)
-  const pacote = usePackageStore
-    .getState()
-    .pacotes.find((item) => item.id === appointment.pacoteId)
-  const cliente = appointment.clienteId
-    ? useClientStore
-        .getState()
-        .clientes.find((item) => item.id === appointment.clienteId)
-    : undefined
-
-  if (!template || !pacote) {
-    return { appointment, contract }
-  }
-
-  const contractDraft = buildContractDraftFromAppointment({
-    numero: contract.numero,
-    appointment,
-    pacote,
-    cliente,
-    studio: useStudioStore.getState().estudio,
-    template,
-  })
-
-  const updated = await useContractStore
-    .getState()
-    .updateContract(contract.id, contractDraft)
-
-  return { appointment, contract: updated }
+    useAppointmentStore.getState().appointments.find((item) => item.id === id) ??
+    existing
+  const created = await buildContractForAppointment(appointment)
+  if (created) appointmentStore.linkContract(appointment.id, created.id)
+  return { appointment, contract: created }
 }

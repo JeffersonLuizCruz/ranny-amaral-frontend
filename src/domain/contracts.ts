@@ -68,6 +68,7 @@ export interface ContratoSnapshot {
     | 'quantidadeFotosInclusas'
     | 'quantidadeVideosInclusos'
     | 'valorFotoExtra'
+    | 'faixasFotoExtra'
   > & {
     promocaoAplicada?: { valorPromocional: number; rotulo?: string }
     valorEfetivo?: number
