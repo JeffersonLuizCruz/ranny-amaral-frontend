@@ -456,6 +456,23 @@ export async function cancelarEnvioContrato(id: string, motivo: string): Promise
   )
 }
 
+export async function substituirContrato(
+  id: string,
+  motivo: string,
+  draft: ContratoDraft,
+): Promise<Contrato> {
+  return toContrato(
+    await http.post<ContratoDto>(`/contratos/${id}/substituir`, {
+      motivo,
+      novoContrato: {
+        ...toRequest(draft),
+        snapshot: draft.snapshot,
+        clausulas: draft.clausulas,
+      },
+    }),
+  )
+}
+
 export async function confirmarPagamento(
   id: string,
   confirmadoPor?: string,

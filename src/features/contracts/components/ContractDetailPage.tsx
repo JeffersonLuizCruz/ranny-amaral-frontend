@@ -3,11 +3,12 @@ import {
   Copy,
   FileSignature,
   Printer,
+  RefreshCw,
   Trash2,
   Wallet,
   XCircle,
 } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { financeIntegration } from '@/integrations/finance'
@@ -30,6 +31,7 @@ import { ContractStatusBadges } from '@/features/contracts/components/ContractSt
 import { ContractPaymentPanel } from '@/features/contracts/components/ContractPaymentPanel'
 import { FinalPaymentPanel } from '@/features/contracts/components/FinalPaymentPanel'
 import { ContractTimeline } from '@/features/contracts/components/ContractTimeline'
+import { ContractSubstitutionDialog } from '@/features/contracts/components/ContractSubstitutionDialog'
 import { copyContractLink } from '@/features/contracts/lib/shareLink'
 import { printContract } from '@/features/contracts/lib/print'
 
@@ -38,6 +40,7 @@ export function ContractDetailPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const hashScrolled = useRef(false)
+  const [substituindo, setSubstituindo] = useState(false)
   const contratos = useContractStore((state) => state.contratos)
   const carregando = useContractStore((state) => state.carregando)
   const cancelarEnvio = useContractStore((state) => state.cancelarEnvio)
@@ -92,7 +95,11 @@ export function ContractDetailPage() {
 
   const canDelete = contrato.statusAceite === 'rascunho'
   const canCancelarEnvio = ['pendente', 'expirado'].includes(contrato.statusAceite)
-  const canDuplicate = ['aceito', 'cancelado', 'expirado'].includes(contrato.statusAceite)
+  const canSubstituir =
+    contrato.statusAceite === 'aceito' && Boolean(contrato.agendamentoId)
+  const canDuplicate = ['aceito', 'cancelado', 'expirado'].includes(
+    contrato.statusAceite,
+  )
 
   const handleCopyLink = async () => {
     try {
@@ -185,6 +192,16 @@ export function ContractDetailPage() {
               Duplicar
             </Button>
           ) : null}
+          {canSubstituir ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setSubstituindo(true)}
+            >
+              <RefreshCw className="size-3.5" />
+              Substituir contrato
+            </Button>
+          ) : null}
           {canCancelarEnvio ? (
             <Button
               size="sm"
@@ -213,8 +230,9 @@ export function ContractDetailPage() {
       {contrato.statusAceite === 'aceito' ? (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
           Contrato assinado. A exclusão é bloqueada para preservar o documento e o
-          histórico financeiro. Para troca de pacote ou correção de erro, acione o
-          administrador para fazer a substituição com tratamento dos valores.
+          histórico financeiro. Para troca de pacote ou correção de erro, use
+          <strong> Substituir contrato</strong>; o valor já pago será transferido
+          para o novo contrato.
         </div>
       ) : null}
 
@@ -341,6 +359,12 @@ export function ContractDetailPage() {
           </section>
         </aside>
       </div>
+
+      <ContractSubstitutionDialog
+        contrato={contrato}
+        open={substituindo}
+        onClose={() => setSubstituindo(false)}
+      />
     </div>
   )
 }

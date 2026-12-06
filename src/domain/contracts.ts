@@ -11,6 +11,7 @@ export type ContratoAceiteStatus =
   | 'aceito'
   | 'expirado'
   | 'cancelado'
+  | 'substituido'
 
 export type ContratoPagamentoStatus = PagamentoStatus
 
@@ -145,6 +146,7 @@ export type ContratoEventoTipo =
   | 'link_cancelado'
   | 'contrato_cancelado'
   | 'contrato_envio_cancelado'
+  | 'contrato_substituido'
   | 'reaberto'
   | 'pdf_gerado'
   | 'duplicado'
@@ -289,6 +291,12 @@ export const ACEITE_STATUS_META: Record<
     badge: 'bg-red-50 text-red-700 ring-red-200',
     dot: 'bg-red-500',
   },
+  substituido: {
+    label: 'Substituído',
+    description: 'Contrato substituído por uma nova versão.',
+    badge: 'bg-violet-50 text-violet-700 ring-violet-200',
+    dot: 'bg-violet-500',
+  },
 }
 
 export const ACEITE_STATUS_ORDER: ContratoAceiteStatus[] = [
@@ -297,4 +305,5 @@ export const ACEITE_STATUS_ORDER: ContratoAceiteStatus[] = [
   'aceito',
   'expirado',
   'cancelado',
+  'substituido',
 ]

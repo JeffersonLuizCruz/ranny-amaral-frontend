@@ -30,6 +30,7 @@ const EVENT_META: Record<
   link_cancelado: { label: 'Link cancelado', icon: XCircle, color: 'text-red-700 bg-red-50' },
   contrato_cancelado: { label: 'Contrato cancelado', icon: XCircle, color: 'text-red-700 bg-red-50' },
   contrato_envio_cancelado: { label: 'Envio cancelado', icon: XCircle, color: 'text-red-700 bg-red-50' },
+  contrato_substituido: { label: 'Contrato substituído', icon: FileText, color: 'text-violet-700 bg-violet-50' },
   reaberto: { label: 'Contrato reaberto', icon: Pencil, color: 'text-slate-500 bg-slate-100' },
   pdf_gerado: { label: 'PDF gerado', icon: FileText, color: 'text-slate-500 bg-slate-100' },
   duplicado: { label: 'Contrato duplicado', icon: FileText, color: 'text-slate-500 bg-slate-100' },

@@ -249,6 +249,12 @@ export function ContractAcceptancePanel({ contrato }: { contrato: Contrato }) {
         </div>
       ) : null}
 
+      {contrato.statusAceite === 'substituido' ? (
+        <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50 p-3 text-[11px] text-violet-900">
+          Este contrato foi substituído por uma nova versão.
+        </div>
+      ) : null}
+
       {contrato.statusAceite === 'pendente' && !activeLink ? (
         <div className="mt-3 rounded-xl border border-line bg-canvas/60 p-3">
           <p className="text-[11px] text-muted">

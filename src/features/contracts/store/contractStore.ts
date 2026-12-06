@@ -25,6 +25,7 @@ import {
   reabrirPagamentoFinal,
   rejeitarPagamento,
   buscarContrato,
+  substituirContrato as substituirContratoApi,
 } from '@/features/contracts/api/contratosApi'
 import { useAppointmentStore } from '@/features/appointments/store/appointmentStore'
 import { appointmentStatusFromContract } from '@/features/contracts/lib/status'
@@ -68,6 +69,11 @@ interface ContractState {
   reopenContract: (id: string) => Promise<void>
   cancelContract: (id: string) => Promise<void>
   cancelarEnvio: (id: string, motivo: string) => Promise<void>
+  substituirContrato: (
+    id: string,
+    motivo: string,
+    draft: ContratoDraft,
+  ) => Promise<Contrato>
   confirmPayment: (id: string, confirmadoPor?: string) => Promise<void>
   rejectProof: (id: string, motivo: string) => Promise<void>
   markPaymentExempt: (id: string) => Promise<void>
@@ -257,6 +263,35 @@ export const useContractStore = create<ContractState>()((set, get) => ({
           .getState()
           .desvincularContrato(contrato.agendamentoId, contrato.id)
       }
+    } catch (error) {
+      set({ erro: mensagemDeErro(error) })
+      throw error
+    }
+  },
+
+  substituirContrato: async (id, motivo, draft) => {
+    try {
+      const novo = await substituirContratoApi(id, motivo, draft)
+      set((state) => ({
+        contratos: ordenar([
+          ...state.contratos.map((contrato) =>
+            contrato.id === id
+              ? {
+                  ...contrato,
+                  statusAceite: 'substituido' as const,
+                  substituidoPorId: novo.id,
+                }
+              : contrato,
+          ),
+          novo,
+        ]),
+        erro: null,
+      }))
+      await useAppointmentStore
+        .getState()
+        .carregarAgendamentos()
+        .catch(() => undefined)
+      return novo
     } catch (error) {
       set({ erro: mensagemDeErro(error) })
       throw error
