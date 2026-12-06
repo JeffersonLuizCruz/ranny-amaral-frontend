@@ -4,6 +4,7 @@ import type { AgendamentoDraft, AgendamentoStatus } from '@/domain/types'
 import { Drawer } from '@/shared/components/ui/Drawer'
 import { toDateKey } from '@/shared/lib/date'
 import { mensagemDeErro } from '@/shared/api/errors'
+import { ApiError } from '@/shared/api/httpClient'
 import { useToastStore } from '@/shared/store/toastStore'
 import { useAgendaStore } from '@/features/agenda/store/agendaStore'
 import { useAppointmentStore } from '@/features/appointments/store/appointmentStore'
@@ -25,6 +26,7 @@ export function AppointmentDrawer() {
   const cancelarEnsaio = useAppointmentStore((state) => state.cancelarEnsaio)
   const contracts = useContractStore((state) => state.contratos)
   const deleteContract = useContractStore((state) => state.deleteContract)
+  const cancelarEnvio = useContractStore((state) => state.cancelarEnvio)
   const addToast = useToastStore((state) => state.addToast)
 
   const appointment = drawer.appointmentId
@@ -74,19 +76,51 @@ export function AppointmentDrawer() {
     }
   }
 
+  const excluirComRetry = async (id: string) => {
+    for (let tentativa = 0; tentativa < 4; tentativa += 1) {
+      try {
+        await deleteAppointment(id)
+        return
+      } catch (error) {
+        if (
+          error instanceof ApiError &&
+          error.codigo === 'AGENDAMENTO_COM_CONTRATO' &&
+          tentativa < 3
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, 400))
+          continue
+        }
+        throw error
+      }
+    }
+  }
+
   const handleDelete = async () => {
     if (!appointment) return
 
-    const contract = contracts.find((item) => item.agendamentoId === appointment.id)
+    const contract = appointment.contratoId
+      ? contracts.find((item) => item.id === appointment.contratoId)
+      : contracts.find((item) => item.agendamentoId === appointment.id)
 
-    if (contract && contract.statusAceite !== 'rascunho') {
-      addToast('Este ensaio possui contrato enviado ou aceito. Cancele o contrato antes de excluir.')
+    if (contract?.statusAceite === 'aceito') {
+      addToast(
+        'Este contrato já foi assinado. Use a substituição de contrato para trocar o pacote ou corrigir o ensaio.',
+      )
+      return
+    }
+
+    if (contract?.statusAceite === 'pendente' || contract?.statusAceite === 'expirado') {
+      addToast('Cancele o envio do contrato antes de excluir o ensaio.')
       return
     }
 
     try {
-      if (contract) await deleteContract(contract.id)
-      await deleteAppointment(appointment.id)
+      if (contract?.statusAceite === 'rascunho') {
+        await deleteContract(contract.id)
+      } else if (contract?.statusAceite === 'cancelado') {
+        await cancelarEnvio(contract.id, 'Exclusão de ensaio com contrato cancelado por erro operacional.')
+      }
+      await excluirComRetry(appointment.id)
       addToast('Ensaio excluído.')
       closeDrawer()
     } catch (error) {

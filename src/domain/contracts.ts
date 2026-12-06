@@ -144,6 +144,7 @@ export type ContratoEventoTipo =
   | 'link_expirado'
   | 'link_cancelado'
   | 'contrato_cancelado'
+  | 'contrato_envio_cancelado'
   | 'reaberto'
   | 'pdf_gerado'
   | 'duplicado'
@@ -194,6 +195,10 @@ export interface Contrato {
   aceite?: DadosAceite
   historico: ContratoEvento[]
   observacoes?: string
+  motivoEncerramento?: string
+  encerradoEm?: string
+  encerradoPor?: string
+  substituidoPorId?: string
   createdAt: string
   updatedAt: string
 }

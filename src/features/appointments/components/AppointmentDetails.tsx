@@ -67,7 +67,9 @@ export function AppointmentDetails({
     ? clientesById.get(appointment.clienteId)
     : undefined
   const pacote = pacotesById.get(appointment.pacoteId)
-  const contrato = contratos.find((item) => item.agendamentoId === appointment.id)
+  const contrato = appointment.contratoId
+    ? contratos.find((item) => item.id === appointment.contratoId)
+    : contratos.find((item) => item.agendamentoId === appointment.id)
   const pagamento = contrato?.pagamento ?? appointment.pagamentoEntrada
   const valorEntrada = contrato?.valorEntrada ?? appointment.valorEntrada
   const percentualEntrada = contrato?.percentualEntrada ?? appointment.percentualEntrada

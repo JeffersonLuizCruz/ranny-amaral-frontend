@@ -40,7 +40,7 @@ export function ContractDetailPage() {
   const hashScrolled = useRef(false)
   const contratos = useContractStore((state) => state.contratos)
   const carregando = useContractStore((state) => state.carregando)
-  const cancelContract = useContractStore((state) => state.cancelContract)
+  const cancelarEnvio = useContractStore((state) => state.cancelarEnvio)
   const deleteContract = useContractStore((state) => state.deleteContract)
   const duplicateContract = useContractStore((state) => state.duplicateContract)
   const recarregarContrato = useContractStore((state) => state.recarregarContrato)
@@ -91,7 +91,7 @@ export function ContractDetailPage() {
   }
 
   const canDelete = contrato.statusAceite === 'rascunho'
-  const canCancel = !['aceito', 'cancelado'].includes(contrato.statusAceite)
+  const canCancelarEnvio = ['pendente', 'expirado'].includes(contrato.statusAceite)
   const canDuplicate = ['aceito', 'cancelado', 'expirado'].includes(contrato.statusAceite)
 
   const handleCopyLink = async () => {
@@ -108,13 +108,20 @@ export function ContractDetailPage() {
     }
   }
 
-  const handleCancel = async () => {
-    const confirmed = window.confirm(`Cancelar o contrato ${contrato.numero}?`)
+  const handleCancelarEnvio = async () => {
+    const motivo = window.prompt(
+      'Motivo para cancelar o envio e liberar o ensaio para correção:',
+    )
+    if (!motivo?.trim()) return
+
+    const confirmed = window.confirm(
+      `Cancelar o envio do contrato ${contrato.numero}? O contrato ficará cancelado no histórico e o ensaio será liberado para correção.`,
+    )
     if (!confirmed) return
 
     try {
-      await cancelContract(contrato.id)
-      addToast('Contrato cancelado.')
+      await cancelarEnvio(contrato.id, motivo.trim())
+      addToast('Envio cancelado. O ensaio foi liberado para correção.')
     } catch (error) {
       addToast(mensagemDeErro(error))
     }
@@ -178,15 +185,15 @@ export function ContractDetailPage() {
               Duplicar
             </Button>
           ) : null}
-          {canCancel ? (
+          {canCancelarEnvio ? (
             <Button
               size="sm"
               variant="ghost"
               className="text-red-600 hover:bg-red-50 hover:text-red-700"
-              onClick={handleCancel}
+              onClick={handleCancelarEnvio}
             >
               <XCircle className="size-3.5" />
-              Cancelar
+              Cancelar envio
             </Button>
           ) : null}
           {canDelete ? (
@@ -202,6 +209,14 @@ export function ContractDetailPage() {
           ) : null}
         </div>
       </div>
+
+      {contrato.statusAceite === 'aceito' ? (
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
+          Contrato assinado. A exclusão é bloqueada para preservar o documento e o
+          histórico financeiro. Para troca de pacote ou correção de erro, acione o
+          administrador para fazer a substituição com tratamento dos valores.
+        </div>
+      ) : null}
 
       <div className="contract-detail-layout grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0">

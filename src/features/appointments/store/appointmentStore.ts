@@ -56,6 +56,7 @@ interface AppointmentState {
   setPaymentEntrada: (id: string, pagamento: PagamentoEntrada) => Promise<void>
   setPaymentFinal: (id: string, pagamento: PagamentoSaldo) => Promise<void>
   linkContract: (id: string, contratoId: string) => void
+  desvincularContrato: (agendamentoId: string, contratoId: string) => void
   linkGallery: (id: string, galeriaId: string) => void
   linkClient: (id: string, clienteId: string) => void
   aplicarVinculos: (vinculos: VinculoContrato[]) => void
@@ -211,6 +212,21 @@ export const useAppointmentStore = create<AppointmentState>()((set, get) => ({
 
   linkContract: (id, contratoId) => {
     set((state) => ({ appointments: patchLocal(state.appointments, id, { contratoId }) }))
+  },
+
+  desvincularContrato: (agendamentoId, contratoId) => {
+    set((state) => ({
+      appointments: state.appointments.map((appointment) =>
+        appointment.id === agendamentoId && appointment.contratoId === contratoId
+          ? {
+              ...appointment,
+              contratoId: undefined,
+              status: appointment.status === 'cancelado' ? 'reservado' : appointment.status,
+              updatedAt: new Date().toISOString(),
+            }
+          : appointment,
+      ),
+    }))
   },
 
   linkGallery: (id, galeriaId) => {

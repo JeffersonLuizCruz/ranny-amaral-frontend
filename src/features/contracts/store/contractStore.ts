@@ -11,6 +11,7 @@ import type { FormaPagamentoSaldo } from '@/domain/payments'
 import {
   atualizarContrato,
   cancelarContrato,
+  cancelarEnvioContrato,
   confirmarPagamento,
   criarContrato,
   duplicarContrato,
@@ -66,6 +67,7 @@ interface ContractState {
   duplicateContract: (id: string) => Promise<Contrato | null>
   reopenContract: (id: string) => Promise<void>
   cancelContract: (id: string) => Promise<void>
+  cancelarEnvio: (id: string, motivo: string) => Promise<void>
   confirmPayment: (id: string, confirmadoPor?: string) => Promise<void>
   rejectProof: (id: string, motivo: string) => Promise<void>
   markPaymentExempt: (id: string) => Promise<void>
@@ -239,6 +241,22 @@ export const useContractStore = create<ContractState>()((set, get) => ({
       const atualizado = await cancelarContrato(id)
       set((state) => ({ contratos: substituir(state.contratos, atualizado), erro: null }))
       sincronizarAgendamento(atualizado)
+    } catch (error) {
+      set({ erro: mensagemDeErro(error) })
+      throw error
+    }
+  },
+
+  cancelarEnvio: async (id, motivo) => {
+    const contrato = get().contratos.find((item) => item.id === id)
+    try {
+      const atualizado = await cancelarEnvioContrato(id, motivo)
+      set((state) => ({ contratos: substituir(state.contratos, atualizado), erro: null }))
+      if (contrato?.agendamentoId) {
+        useAppointmentStore
+          .getState()
+          .desvincularContrato(contrato.agendamentoId, contrato.id)
+      }
     } catch (error) {
       set({ erro: mensagemDeErro(error) })
       throw error

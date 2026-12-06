@@ -144,6 +144,10 @@ interface ContratoDto {
   aceite: DadosAceite | null
   historico: ContratoEvento[]
   observacoes: string | null
+  motivoEncerramento: string | null
+  encerradoEm: string | null
+  encerradoPor: string | null
+  substituidoPorId: string | null
   createdAt: string
   updatedAt: string
 }
@@ -299,6 +303,10 @@ export function toContrato(dto: ContratoDto): Contrato {
     aceite: dto.aceite ?? undefined,
     historico: dto.historico ?? [],
     observacoes: dto.observacoes ?? undefined,
+    motivoEncerramento: dto.motivoEncerramento ?? undefined,
+    encerradoEm: dto.encerradoEm ?? undefined,
+    encerradoPor: dto.encerradoPor ?? undefined,
+    substituidoPorId: dto.substituidoPorId ?? undefined,
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
   }
@@ -440,6 +448,12 @@ export async function reabrirContrato(id: string): Promise<Contrato> {
 
 export async function cancelarContrato(id: string): Promise<Contrato> {
   return toContrato(await http.post<ContratoDto>(`/contratos/${id}/cancelar`))
+}
+
+export async function cancelarEnvioContrato(id: string, motivo: string): Promise<Contrato> {
+  return toContrato(
+    await http.post<ContratoDto>(`/contratos/${id}/cancelar-envio`, { motivo }),
+  )
 }
 
 export async function confirmarPagamento(

@@ -165,6 +165,27 @@ describe('AppointmentDetails', () => {
     ).toBeInTheDocument()
   })
 
+  it('prioriza o contrato vinculado pelo appointment.contratoId', () => {
+    const antigo = {
+      ...contratoRascunho(),
+      id: 'ct-antigo',
+      numero: 'CT-ANTIGO',
+      agendamentoId: 'a1',
+    } as unknown as Contrato
+    const atual = {
+      ...contratoRascunho(),
+      id: 'ct-atual',
+      numero: 'CT-2026-9999',
+      agendamentoId: 'a1',
+    } as unknown as Contrato
+    contratos.push(antigo, atual)
+
+    renderDetalhes(agendamento({ contratoId: 'ct-atual' }))
+
+    expect(screen.getByText('CT-2026-9999')).toBeInTheDocument()
+    expect(screen.queryByText('CT-ANTIGO')).not.toBeInTheDocument()
+  })
+
   it('avisa quando o cliente não tem WhatsApp cadastrado', () => {
     clientesById.set('c1', cliente({ whatsapp: '' }))
 
