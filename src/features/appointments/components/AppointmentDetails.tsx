@@ -600,19 +600,23 @@ export function AppointmentDetails({
               Fechar
             </Button>
             <div className="ml-auto flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                onClick={() => setConfirmingDelete(true)}
-              >
-                <Trash2 className="size-4" />
-                Excluir
-              </Button>
-              <Button size="sm" variant="secondary" onClick={onEdit}>
-                <Pencil className="size-4" />
-                Editar
-              </Button>
+              {!contratoAceito ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                  onClick={() => setConfirmingDelete(true)}
+                >
+                  <Trash2 className="size-4" />
+                  Excluir
+                </Button>
+              ) : null}
+              {!contratoAceito ? (
+                <Button size="sm" variant="secondary" onClick={onEdit}>
+                  <Pencil className="size-4" />
+                  Editar ensaio
+                </Button>
+              ) : null}
             </div>
           </div>
         )}

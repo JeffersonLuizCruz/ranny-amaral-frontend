@@ -208,7 +208,7 @@ export function AppointmentDrawer() {
       setAviso({
         tipo: 'erro',
         mensagem:
-          'Este contrato já foi assinado. Use a substituição de contrato para trocar o pacote ou corrigir o ensaio.',
+          'Este contrato já foi assinado. Use Alterar contrato assinado para trocar pacote, valores, data, horário ou local.',
       })
       return
     }

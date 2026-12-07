@@ -182,6 +182,15 @@ describe('AppointmentDetails', () => {
     ).toBeInTheDocument()
   })
 
+  it('mantém Editar ensaio quando não há contrato aceito', () => {
+    renderDetalhes(agendamento())
+
+    expect(
+      screen.getAllByRole('button', { name: /Editar ensaio/ }).length,
+    ).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: /^Excluir$/ })).toBeInTheDocument()
+  })
+
   it('oferece Alterar contrato assinado e esconde Cancelar ensaio quando o contrato está aceito', async () => {
     contratos.push(contratoAceito())
     const user = userEvent.setup()
@@ -216,6 +225,12 @@ describe('AppointmentDetails', () => {
     ).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /Cancelar ensaio/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Editar ensaio/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /^Excluir$/ }),
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Alterar contrato assinado/ }))
