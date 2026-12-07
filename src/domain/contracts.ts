@@ -148,6 +148,7 @@ export type ContratoEventoTipo =
   | 'contrato_cancelado'
   | 'contrato_envio_cancelado'
   | 'contrato_substituido'
+  | 'agendamento_remarcado'
   | 'reaberto'
   | 'pdf_gerado'
   | 'duplicado'

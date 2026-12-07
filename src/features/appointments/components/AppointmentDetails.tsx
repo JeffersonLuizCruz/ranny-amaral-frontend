@@ -101,7 +101,7 @@ export function AppointmentDetails({
     appointment.status !== 'cancelado' &&
     Boolean(contrato?.agendamentoId)
   const textoSubstituicao = podeSubstituir
-    ? 'Para trocar pacote, valores, data, horário ou local, use Alterar contrato assinado. O valor já pago será transferido para o novo contrato.'
+    ? 'Para mudar data, horário ou local, use Alterar contrato assinado: o contrato atual é mantido e o cliente não precisa aceitar novamente. Para trocar pacote ou valores, um novo contrato será gerado e exigirá novo aceite.'
     : appointment.status === 'realizado'
       ? 'O ensaio já foi realizado; não há alteração de contrato disponível.'
       : 'Este contrato não está vinculado a um agendamento alterável.'

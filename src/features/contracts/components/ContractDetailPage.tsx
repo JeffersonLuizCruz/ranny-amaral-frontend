@@ -306,13 +306,13 @@ export function ContractDetailPage() {
           Contrato assinado. A exclusão é bloqueada para preservar o documento e o
           histórico financeiro.{' '}
           {canSubstituir
-            ? 'Para trocar pacote, valores, data, horário ou local, use '
+            ? 'Para mudar apenas data, horário ou local, use '
             : 'A alteração não está disponível para este ensaio. '}
           {canSubstituir ? (
             <strong>Alterar contrato assinado</strong>
           ) : null}
           {canSubstituir
-            ? '; o valor já pago será transferido para o novo contrato.'
+            ? ': o contrato atual é mantido e o cliente não precisa aceitar novamente. Para trocar pacote ou valores, use a mesma ação; nesse caso o valor pago é transferido e o cliente precisa de um novo aceite.'
             : null}
         </div>
       ) : null}

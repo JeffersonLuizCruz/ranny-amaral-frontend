@@ -49,6 +49,14 @@ interface AppointmentState {
   carregarAgendamentos: () => Promise<void>
   createAppointment: (draft: AgendamentoDraft) => Promise<AgendamentoEnsaio>
   updateAppointment: (id: string, draft: AgendamentoDraft) => Promise<void>
+  aplicarRemarcacao: (
+    id: string,
+    agenda: {
+      dataHoraInicio: string
+      dataHoraFim: string
+      local: string
+    },
+  ) => void
   deleteAppointment: (id: string) => Promise<void>
   updateStatus: (id: string, status: AgendamentoStatus) => Promise<void>
   cancelarEnsaio: (id: string, motivo: string) => Promise<void>
@@ -139,6 +147,18 @@ export const useAppointmentStore = create<AppointmentState>()((set, get) => ({
       set({ erro: mensagemDeErro(error) })
       throw error
     }
+  },
+
+  aplicarRemarcacao: (id, agenda) => {
+    set((state) => ({
+      appointments: ordenar(
+        state.appointments.map((appointment) =>
+          appointment.id === id
+            ? { ...appointment, ...agenda, updatedAt: new Date().toISOString() }
+            : appointment,
+        ),
+      ),
+    }))
   },
 
   deleteAppointment: async (id) => {

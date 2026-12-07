@@ -24,6 +24,7 @@ import { useContractStore } from '@/features/contracts/store/contractStore'
 import { useStudioStore } from '@/features/contracts/store/studioStore'
 import { useTemplateStore } from '@/features/contracts/store/templateStore'
 import { buildContractDraftFromAppointment } from '@/features/contracts/lib/contractBuilder'
+import { classificarAlteracaoContrato } from '@/features/contracts/lib/contractChange'
 
 interface ContractChangeDialogProps {
   contrato: Contrato
@@ -66,6 +67,7 @@ export function ContractChangeDialog({
   const modelos = useTemplateStore((state) => state.modelos)
   const estudio = useStudioStore((state) => state.estudio)
   const alterarContrato = useContractStore((state) => state.alterarContrato)
+  const remarcarContrato = useContractStore((state) => state.remarcarContrato)
 
   const base = dataHoraBase(contrato, appointment)
   const inicioBase = new Date(base.dataHoraInicio)
@@ -110,6 +112,10 @@ export function ContractChangeDialog({
 
   const pacoteSelecionado = pacotes.find((item) => item.id === pacoteId)
   const valorPago = contrato.valorRecebido
+  const entradaOriginal =
+    contrato.valorRecebido > 0
+      ? Math.min(contrato.valorRecebido, contrato.valorTotal)
+      : contrato.valorEntrada
   const entradaTransferida =
     valorPago > 0
       ? Math.min(valorPago, valorTotal)
@@ -131,14 +137,6 @@ export function ContractChangeDialog({
   const handleSubmit = async () => {
     if (!appointment) {
       addToast('O agendamento vinculado ao contrato não foi encontrado.')
-      return
-    }
-    if (!pacoteSelecionado) {
-      addToast('Selecione o pacote.')
-      return
-    }
-    if (!motivo.trim()) {
-      addToast('Informe o motivo da alteração.')
       return
     }
     if (!data || !horaInicio || !local.trim()) {
@@ -165,12 +163,45 @@ export function ContractChangeDialog({
       horaInicio === formatTimeValue(inicioAtual) &&
       duracao === duracaoBase &&
       local.trim() === baseAtual.local.trim()
+    const pacoteAtual = contrato.pacoteId ?? appointment.pacoteId
+    const pacoteNovo = pacoteSelecionado?.id ?? pacoteId
     const mesmoComercial =
-      pacoteSelecionado.id === contrato.pacoteId &&
+      pacoteNovo === pacoteAtual &&
       valorTotal === contrato.valorTotal &&
-      entradaTransferida === contrato.valorEntrada
-    if (mesmaAgenda && mesmoComercial) {
+      entradaTransferida === entradaOriginal
+    const tipoAlteracao = classificarAlteracaoContrato(!mesmaAgenda, !mesmoComercial)
+
+    if (tipoAlteracao === 'nenhuma') {
       addToast('Nenhuma alteração informada.')
+      return
+    }
+
+    if (tipoAlteracao === 'agenda') {
+      setSalvando(true)
+      try {
+        await remarcarContrato(contrato.id, motivo.trim(), {
+          dataHoraInicio: inicio.toISOString(),
+          dataHoraFim: fim.toISOString(),
+          local: local.trim(),
+        })
+        addToast(
+          'Atendimento remarcado. O contrato continua válido e o cliente não precisa aceitar novamente.',
+        )
+        onClose()
+      } catch (error) {
+        addToast(mensagemDeErro(error))
+      } finally {
+        setSalvando(false)
+      }
+      return
+    }
+
+    if (!pacoteSelecionado) {
+      addToast('Selecione o pacote.')
+      return
+    }
+    if (!motivo.trim()) {
+      addToast('Informe o motivo da alteração de pacote ou valores.')
       return
     }
 
@@ -241,7 +272,7 @@ export function ContractChangeDialog({
       open={open}
       onClose={onClose}
       title="Alterar contrato assinado"
-      description="O contrato atual será preservado como substituído. O novo contrato será criado no mesmo agendamento."
+      description="Mudanças de data, horário ou local mantêm o contrato atual e não exigem novo aceite. Mudanças de pacote ou valores geram um novo contrato e exigem novo aceite."
     >
       <div className="space-y-4">
         <div className="rounded-xl border border-line bg-canvas/60 p-3 text-xs text-muted">
@@ -262,6 +293,9 @@ export function ContractChangeDialog({
             <RefreshCw className="size-4 text-muted" />
             <h3 className="text-sm font-semibold text-ink">Pacote e valores</h3>
           </div>
+          <p className="text-[11px] text-muted">
+            Mudar pacote ou valores gera um novo contrato e exige novo aceite.
+          </p>
 
           <Field label="Pacote" htmlFor="alteracao-pacote">
             <select
@@ -336,6 +370,10 @@ export function ContractChangeDialog({
             <CalendarClock className="size-4 text-muted" />
             <h3 className="text-sm font-semibold text-ink">Data, horário e local</h3>
           </div>
+          <p className="text-[11px] text-emerald-700">
+            Mudar apenas data, horário ou local mantém o contrato atual e não exige
+            novo aceite.
+          </p>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Data" htmlFor="alteracao-data">
@@ -380,20 +418,30 @@ export function ContractChangeDialog({
           </Field>
         </section>
 
-        <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
-          Será gerado um novo contrato com as alterações acima. O contrato atual
-          ficará <strong>substituído</strong>, o valor pago será transferido e o
-          cliente precisará <strong>aceitar novamente</strong>.
+        <div className="rounded-xl border border-line bg-canvas/60 p-3 text-xs text-muted">
+          <p>
+            <strong className="text-ink">Só agenda:</strong> o contrato atual é
+            mantido e o cliente não precisa aceitar novamente.
+          </p>
+          <p className="mt-1">
+            <strong className="text-ink">Pacote ou valores:</strong> um novo
+            contrato é gerado, o atual fica substituído e o cliente precisa aceitar
+            novamente.
+          </p>
         </div>
 
-        <Field label="Motivo da alteração" htmlFor="alteracao-motivo">
+        <Field
+          label="Motivo ou observação"
+          htmlFor="alteracao-motivo"
+          hint="Opcional na remarcação; obrigatório ao alterar pacote ou valores."
+        >
           <textarea
             id="alteracao-motivo"
             className={textareaClass}
             maxLength={1000}
             value={motivo}
             onChange={(event) => setMotivo(event.target.value)}
-            placeholder="Ex.: cliente trocou o pacote e pediu para remarcar o ensaio."
+            placeholder="Ex.: cliente pediu para remarcar o ensaio."
           />
         </Field>
 
@@ -403,7 +451,7 @@ export function ContractChangeDialog({
           </Button>
           <Button type="button" onClick={handleSubmit} disabled={salvando}>
             <RefreshCw className="size-4" />
-            {salvando ? 'Alterando…' : 'Alterar contrato'}
+            {salvando ? 'Salvando…' : 'Salvar alteração'}
           </Button>
         </div>
       </div>

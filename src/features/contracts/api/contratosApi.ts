@@ -502,6 +502,25 @@ export async function alterarContrato(
   )
 }
 
+export async function remarcarContrato(
+  id: string,
+  motivo: string,
+  agenda: {
+    dataHoraInicio: string
+    dataHoraFim: string
+    local: string
+  },
+): Promise<Contrato> {
+  return toContrato(
+    await http.post<ContratoDto>(`/contratos/${id}/remarcar`, {
+      motivo: motivo || null,
+      dataHoraInicio: agenda.dataHoraInicio,
+      dataHoraFim: agenda.dataHoraFim,
+      local: agenda.local,
+    }),
+  )
+}
+
 export async function confirmarPagamento(
   id: string,
   confirmadoPor?: string,

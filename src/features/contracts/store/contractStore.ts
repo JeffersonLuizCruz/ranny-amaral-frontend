@@ -27,6 +27,7 @@ import {
   buscarContrato,
   substituirContrato as substituirContratoApi,
   alterarContrato as alterarContratoApi,
+  remarcarContrato as remarcarContratoApi,
 } from '@/features/contracts/api/contratosApi'
 import { useAppointmentStore } from '@/features/appointments/store/appointmentStore'
 import { appointmentStatusFromContract } from '@/features/contracts/lib/status'
@@ -80,6 +81,15 @@ interface ContractState {
     id: string,
     motivo: string,
     draft: ContratoDraft,
+    agenda: {
+      dataHoraInicio: string
+      dataHoraFim: string
+      local: string
+    },
+  ) => Promise<Contrato>
+  remarcarContrato: (
+    id: string,
+    motivo: string,
     agenda: {
       dataHoraInicio: string
       dataHoraFim: string
@@ -363,6 +373,27 @@ export const useContractStore = create<ContractState>()((set, get) => ({
         .carregarAgendamentos()
         .catch(() => undefined)
       return novo
+    } catch (error) {
+      set({ erro: mensagemDeErro(error) })
+      throw error
+    }
+  },
+
+  remarcarContrato: async (id, motivo, agenda) => {
+    try {
+      const atualizado = await remarcarContratoApi(id, motivo, agenda)
+      set((state) => ({
+        contratos: substituir(state.contratos, atualizado),
+        paginaContratos: atualizarNaPagina(state.paginaContratos, atualizado),
+        erro: null,
+      }))
+      if (atualizado.agendamentoId) {
+        useAppointmentStore
+          .getState()
+          .aplicarRemarcacao(atualizado.agendamentoId, agenda)
+      }
+      sincronizarAgendamento(atualizado)
+      return atualizado
     } catch (error) {
       set({ erro: mensagemDeErro(error) })
       throw error
