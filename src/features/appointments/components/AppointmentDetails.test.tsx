@@ -133,8 +133,8 @@ function contratoAceito(): Contrato {
 
 function DestinoContrato() {
   const location = useLocation()
-  const state = location.state as { abrirSubstituicao?: boolean } | null
-  return <div>{state?.abrirSubstituicao ? 'Substituição aberta' : 'Contrato'}</div>
+  const state = location.state as { abrirAlteracao?: boolean } | null
+  return <div>{state?.abrirAlteracao ? 'Alteração aberta' : 'Contrato'}</div>
 }
 
 describe('AppointmentDetails', () => {
@@ -182,7 +182,7 @@ describe('AppointmentDetails', () => {
     ).toBeInTheDocument()
   })
 
-  it('oferece Substituir contrato e esconde Cancelar ensaio quando o contrato está aceito', async () => {
+  it('oferece Alterar contrato assinado e esconde Cancelar ensaio quando o contrato está aceito', async () => {
     contratos.push(contratoAceito())
     const user = userEvent.setup()
     const onClose = vi.fn()
@@ -212,25 +212,25 @@ describe('AppointmentDetails', () => {
     )
 
     expect(
-      screen.getByRole('button', { name: /Substituir contrato/ }),
+      screen.getByRole('button', { name: /Alterar contrato assinado/ }),
     ).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /Cancelar ensaio/ }),
     ).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /Substituir contrato/ }))
+    await user.click(screen.getByRole('button', { name: /Alterar contrato assinado/ }))
 
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('Substituição aberta')).toBeInTheDocument()
+    expect(screen.getByText('Alteração aberta')).toBeInTheDocument()
   })
 
-  it('não oferece substituição para contrato aceito em ensaio realizado', () => {
+  it('não oferece alteração para contrato aceito em ensaio realizado', () => {
     contratos.push(contratoAceito())
 
     renderDetalhes(agendamento({ contratoId: 'ct-1', status: 'realizado' }))
 
     expect(
-      screen.queryByRole('button', { name: /Substituir contrato/ }),
+      screen.queryByRole('button', { name: /Alterar contrato assinado/ }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /Cancelar ensaio/ }),

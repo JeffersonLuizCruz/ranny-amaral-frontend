@@ -32,7 +32,7 @@ import { ContractStatusBadges } from '@/features/contracts/components/ContractSt
 import { ContractPaymentPanel } from '@/features/contracts/components/ContractPaymentPanel'
 import { FinalPaymentPanel } from '@/features/contracts/components/FinalPaymentPanel'
 import { ContractTimeline } from '@/features/contracts/components/ContractTimeline'
-import { ContractSubstitutionDialog } from '@/features/contracts/components/ContractSubstitutionDialog'
+import { ContractChangeDialog } from '@/features/contracts/components/ContractChangeDialog'
 import { copyContractLink } from '@/features/contracts/lib/shareLink'
 import { printContract } from '@/features/contracts/lib/print'
 
@@ -41,8 +41,8 @@ export function ContractDetailPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const hashScrolled = useRef(false)
-  const [substituindo, setSubstituindo] = useState(false)
-  const [avisoSubstituicao, setAvisoSubstituicao] = useState<string | null>(null)
+  const [alterando, setAlterando] = useState(false)
+  const [avisoAlteracao, setAvisoAlteracao] = useState<string | null>(null)
   const contratos = useContractStore((state) => state.contratos)
   const carregando = useContractStore((state) => state.carregando)
   const cancelarEnvio = useContractStore((state) => state.cancelarEnvio)
@@ -65,26 +65,29 @@ export function ContractDetailPage() {
   }, [contratoId, recarregarContrato])
 
   useEffect(() => {
-    const state = location.state as { abrirSubstituicao?: boolean } | null
-    if (!state?.abrirSubstituicao || !contrato) return
+    const state = location.state as {
+      abrirAlteracao?: boolean
+      abrirSubstituicao?: boolean
+    } | null
+    if ((!state?.abrirAlteracao && !state?.abrirSubstituicao) || !contrato) return
 
-    const podeSubstituir =
+    const podeAlterar =
       contrato.statusAceite === 'aceito' &&
       Boolean(contrato.agendamentoId) &&
       agendamentoPermiteSubstituicao
 
-    if (!podeSubstituir) {
-      setSubstituindo(false)
-      setAvisoSubstituicao(
+    if (!podeAlterar) {
+      setAlterando(false)
+      setAvisoAlteracao(
         contrato.statusAceite !== 'aceito'
-          ? 'Este contrato não está assinado; a substituição não está disponível.'
+          ? 'Este contrato não está assinado; a alteração não está disponível.'
           : !contrato.agendamentoId
-            ? 'Este contrato não está vinculado a um agendamento substituível.'
-            : 'O ensaio já foi realizado ou cancelado; não é possível substituir o contrato.',
+            ? 'Este contrato não está vinculado a um agendamento alterável.'
+            : 'O ensaio já foi realizado ou cancelado; não é possível alterar o contrato.',
       )
     } else {
-      setAvisoSubstituicao(null)
-      setSubstituindo(true)
+      setAvisoAlteracao(null)
+      setAlterando(true)
     }
 
     navigate(location.pathname, { replace: true, state: null })
@@ -241,10 +244,10 @@ export function ContractDetailPage() {
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => setSubstituindo(true)}
+              onClick={() => setAlterando(true)}
             >
               <RefreshCw className="size-3.5" />
-              Substituir contrato
+              Alterar contrato assinado
             </Button>
           ) : null}
           {canCancelarEnvio ? (
@@ -272,12 +275,12 @@ export function ContractDetailPage() {
         </div>
       </div>
 
-      {avisoSubstituicao ? (
+      {avisoAlteracao ? (
         <div
           role="alert"
           className="mb-4 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900"
         >
-          {avisoSubstituicao}
+          {avisoAlteracao}
         </div>
       ) : null}
 
@@ -286,7 +289,7 @@ export function ContractDetailPage() {
           role="status"
           className="mb-4 rounded-xl border border-violet-200 bg-violet-50/70 p-3 text-xs text-violet-900"
         >
-          <p className="font-semibold">Contrato substituído</p>
+          <p className="font-semibold">Contrato alterado</p>
           <p className="mt-1">
             O novo contrato está em rascunho. Gere o link e envie ao cliente para o
             novo aceite.
@@ -303,10 +306,10 @@ export function ContractDetailPage() {
           Contrato assinado. A exclusão é bloqueada para preservar o documento e o
           histórico financeiro.{' '}
           {canSubstituir
-            ? 'Para troca de pacote ou correção de erro, use '
-            : 'A substituição não está disponível para este ensaio. '}
+            ? 'Para trocar pacote, valores, data, horário ou local, use '
+            : 'A alteração não está disponível para este ensaio. '}
           {canSubstituir ? (
-            <strong>Substituir contrato</strong>
+            <strong>Alterar contrato assinado</strong>
           ) : null}
           {canSubstituir
             ? '; o valor já pago será transferido para o novo contrato.'
@@ -438,10 +441,10 @@ export function ContractDetailPage() {
         </aside>
       </div>
 
-      <ContractSubstitutionDialog
+      <ContractChangeDialog
         contrato={contrato}
-        open={substituindo}
-        onClose={() => setSubstituindo(false)}
+        open={alterando}
+        onClose={() => setAlterando(false)}
       />
     </div>
   )

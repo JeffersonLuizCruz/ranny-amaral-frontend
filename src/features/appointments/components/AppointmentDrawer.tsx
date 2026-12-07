@@ -86,7 +86,7 @@ export function AppointmentDrawer() {
         return {
           tipo: 'erro' as const,
           mensagem:
-            'Contrato assinado. Para trocar pacote ou corrigir valores, use Substituir contrato.',
+            'Contrato assinado. Para trocar pacote, valores, data, horário ou local, use Alterar contrato assinado.',
         }
       case 'cancelado':
       case 'substituido':

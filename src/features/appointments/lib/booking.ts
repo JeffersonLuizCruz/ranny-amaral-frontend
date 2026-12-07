@@ -117,7 +117,7 @@ export async function updateBookingWithContract(
       contractLocked: true,
       contractLockReason:
         contract.statusAceite === 'aceito'
-          ? 'Contrato assinado. Para trocar pacote ou corrigir valores, use Substituir contrato.'
+          ? 'Contrato assinado. Para trocar pacote, valores, data, horário ou local, use Alterar contrato assinado.'
           : 'Contrato encerrado. Emita um novo contrato para alterar este ensaio.',
     }
   }

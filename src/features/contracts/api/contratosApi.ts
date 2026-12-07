@@ -481,6 +481,27 @@ export async function substituirContrato(
   )
 }
 
+export async function alterarContrato(
+  id: string,
+  motivo: string,
+  draft: ContratoDraft,
+  agenda: {
+    dataHoraInicio: string
+    dataHoraFim: string
+    local: string
+  },
+): Promise<Contrato> {
+  return toContrato(
+    await http.post<ContratoDto>(`/contratos/${id}/alterar`, {
+      motivo,
+      dataHoraInicio: agenda.dataHoraInicio,
+      dataHoraFim: agenda.dataHoraFim,
+      local: agenda.local,
+      novoContrato: toRequest(draft, { includeSnapshot: true }),
+    }),
+  )
+}
+
 export async function confirmarPagamento(
   id: string,
   confirmadoPor?: string,

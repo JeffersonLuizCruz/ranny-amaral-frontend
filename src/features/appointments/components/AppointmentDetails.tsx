@@ -101,10 +101,10 @@ export function AppointmentDetails({
     appointment.status !== 'cancelado' &&
     Boolean(contrato?.agendamentoId)
   const textoSubstituicao = podeSubstituir
-    ? 'Para trocar o pacote ou corrigir valores, use Substituir contrato. O valor já pago será transferido para o novo contrato.'
+    ? 'Para trocar pacote, valores, data, horário ou local, use Alterar contrato assinado. O valor já pago será transferido para o novo contrato.'
     : appointment.status === 'realizado'
-      ? 'O ensaio já foi realizado; não há substituição de contrato disponível.'
-      : 'Este contrato não está vinculado a um agendamento substituível.'
+      ? 'O ensaio já foi realizado; não há alteração de contrato disponível.'
+      : 'Este contrato não está vinculado a um agendamento alterável.'
   const contatoNome = cliente?.nome ?? appointment.contato?.nome
   const contatoWhatsapp = cliente?.whatsapp || appointment.contato?.whatsapp
   const message = `Olá${contatoNome ? `, ${contatoNome}` : ''}! Sobre o seu ensaio${
@@ -144,7 +144,7 @@ export function AppointmentDetails({
     if (!contrato || !podeSubstituir) return
     onClose()
     navigate(`/contratos/${contrato.id}`, {
-      state: { abrirSubstituicao: true },
+      state: { abrirAlteracao: true },
     })
   }
 
@@ -376,7 +376,7 @@ export function AppointmentDetails({
             {podeSubstituir ? (
               <Button size="sm" onClick={handleSubstituirContrato}>
                 <FileSignature className="size-3.5" />
-                Substituir contrato
+                Alterar contrato assinado
               </Button>
             ) : null}
             <Button
