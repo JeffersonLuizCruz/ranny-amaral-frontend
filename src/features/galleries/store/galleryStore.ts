@@ -45,6 +45,7 @@ import type { UploadOptions } from '@/shared/upload/types'
 interface GalleryState {
   galerias: GaleriaEnsaio[]
   paginaGalerias: Pagina<GaleriaEnsaio> | null
+  filtrosAtuais: GaleriasFiltros
   galeriaAtual: GaleriaDetalhe | null
   midias: MidiaGaleria[]
   carregando: boolean
@@ -131,16 +132,18 @@ async function listarTodasMidias(id: string): Promise<MidiaGaleria[]> {
 export const useGalleryStore = create<GalleryState>()((set, get) => ({
   galerias: [],
   paginaGalerias: null,
+  filtrosAtuais: {},
   galeriaAtual: null,
   midias: [],
   carregando: false,
   carregandoDetalhe: false,
   erro: null,
 
-  carregarGalerias: async (filtros = {}) => {
-    set({ carregando: true, erro: null })
+  carregarGalerias: async (filtros) => {
+    const filtrosEfetivos = filtros ?? get().filtrosAtuais
+    set({ carregando: true, erro: null, filtrosAtuais: filtrosEfetivos })
     try {
-      const paginaGalerias = await listarGalerias(filtros)
+      const paginaGalerias = await listarGalerias(filtrosEfetivos)
       set({ galerias: ordenar(paginaGalerias.itens), paginaGalerias })
     } catch (error) {
       set({ erro: mensagemDeErro(error) })

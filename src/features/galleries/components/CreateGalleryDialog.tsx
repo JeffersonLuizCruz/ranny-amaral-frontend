@@ -24,6 +24,7 @@ export function CreateGalleryDialog({ open, onClose }: CreateGalleryDialogProps)
   const contratos = useContractStore((state) => state.contratos)
   const galerias = useGalleryStore((state) => state.galerias)
   const createGallery = useGalleryStore((state) => state.createGallery)
+  const linkGallery = useAppointmentStore((state) => state.linkGallery)
   const addToast = useToastStore((state) => state.addToast)
   const { clientesById } = useCrmLookups()
   const [selected, setSelected] = useState<string | null>(null)
@@ -34,6 +35,7 @@ export function CreateGalleryDialog({ open, onClose }: CreateGalleryDialogProps)
     )
 
     return appointments.filter((appointment) => {
+      if (appointment.galeriaId) return false
       if (galleryByAppointment.has(appointment.id)) return false
       if (appointment.status !== 'realizado') return false
 
@@ -50,6 +52,7 @@ export function CreateGalleryDialog({ open, onClose }: CreateGalleryDialogProps)
   const handleCreate = async (appointment: AgendamentoEnsaio) => {
     try {
       const galeria = await createGallery(appointment.id)
+      linkGallery(appointment.id, galeria.id)
       addToast('Galeria criada.')
       setSelected(null)
       onClose()

@@ -4,17 +4,36 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Contrato } from '@/domain/contracts'
+import type { GaleriaEnsaio } from '@/domain/galleries'
 import type { AgendamentoEnsaio, Cliente, PacoteFotografico } from '@/domain/types'
 
-const { addToast, createGallery, clientesById, pacotesById, contratos, recarregarContrato } =
-  vi.hoisted(() => ({
-    addToast: vi.fn(),
-    createGallery: vi.fn().mockResolvedValue(undefined),
-    clientesById: new Map<string, Cliente>(),
-    pacotesById: new Map<string, PacoteFotografico>(),
-    contratos: [] as Contrato[],
-    recarregarContrato: vi.fn().mockResolvedValue(undefined),
-  }))
+const {
+  addToast,
+  createGallery,
+  clientesById,
+  pacotesById,
+  contratos,
+  recarregarContrato,
+  linkGallery,
+  galeriaState,
+  recarregarGaleria,
+  definirGaleria,
+} = vi.hoisted(() => ({
+  addToast: vi.fn(),
+  createGallery: vi.fn().mockResolvedValue(undefined),
+  clientesById: new Map<string, Cliente>(),
+  pacotesById: new Map<string, PacoteFotografico>(),
+  contratos: [] as Contrato[],
+  recarregarContrato: vi.fn().mockResolvedValue(undefined),
+  linkGallery: vi.fn(),
+  galeriaState: {
+    galeria: undefined as GaleriaEnsaio | null | undefined,
+    carregando: false,
+    erro: null as string | null,
+  },
+  recarregarGaleria: vi.fn(),
+  definirGaleria: vi.fn(),
+}))
 
 vi.mock('@/features/appointments/lib/lookups', () => ({
   useCrmLookups: () => ({ clientesById, pacotesById }),
@@ -34,6 +53,22 @@ vi.mock('@/features/galleries/store/galleryStore', () => ({
       createGallery: typeof createGallery
     }) => unknown,
   ) => selector({ galerias: [], createGallery }),
+}))
+
+vi.mock('@/features/appointments/store/appointmentStore', () => ({
+  useAppointmentStore: (
+    selector: (state: { linkGallery: typeof linkGallery }) => unknown,
+  ) => selector({ linkGallery }),
+}))
+
+vi.mock('@/features/galleries/hooks/useGaleriaDoEnsaio', () => ({
+  useGaleriaDoEnsaio: () => ({
+    galeria: galeriaState.galeria,
+    carregando: galeriaState.carregando,
+    erro: galeriaState.erro,
+    recarregar: recarregarGaleria,
+    definirGaleria,
+  }),
 }))
 
 vi.mock('@/shared/store/toastStore', () => ({
@@ -82,6 +117,21 @@ function agendamento(
     quitado: false,
     valorRecebido: 300,
     valorPendente: 700,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+function galeria(overrides: Partial<GaleriaEnsaio> = {}): GaleriaEnsaio {
+  return {
+    id: 'g1',
+    agendamentoId: 'a1',
+    status: 'aguardando_upload',
+    totalFotos: 2,
+    totalVideos: 1,
+    midias: [],
+    historico: [],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
@@ -142,6 +192,12 @@ describe('AppointmentDetails', () => {
     clientesById.clear()
     pacotesById.clear()
     contratos.length = 0
+    galeriaState.galeria = undefined
+    galeriaState.carregando = false
+    galeriaState.erro = null
+    recarregarGaleria.mockReset()
+    definirGaleria.mockReset()
+    linkGallery.mockReset()
   })
 
   it('exibe o link de WhatsApp do cliente com mensagem pronta', () => {
@@ -386,5 +442,77 @@ describe('AppointmentDetails', () => {
     expect(
       screen.queryByRole('link', { name: /Abrir ficha/ }),
     ).not.toBeInTheDocument()
+  })
+
+  it('exibe a galeria mesmo quando ela não está na lista carregada', () => {
+    galeriaState.galeria = galeria()
+
+    renderDetalhes(
+      agendamento({
+        status: 'realizado',
+        entradaQuitada: true,
+        saldoQuitado: true,
+      }),
+    )
+
+    expect(screen.getByText('Aguardando upload')).toBeInTheDocument()
+    expect(screen.getByText('2 fotos · 1 vídeos')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Criar galeria/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('não oferece criar galeria enquanto a consulta carrega', () => {
+    galeriaState.carregando = true
+
+    renderDetalhes(
+      agendamento({
+        status: 'realizado',
+        entradaQuitada: true,
+        saldoQuitado: true,
+      }),
+    )
+
+    expect(screen.getByText('Carregando galeria…')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Criar galeria/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('permite tentar novamente quando a consulta da galeria falha', async () => {
+    const user = userEvent.setup()
+    galeriaState.erro = 'Falha ao consultar a galeria.'
+
+    renderDetalhes(
+      agendamento({
+        status: 'realizado',
+        entradaQuitada: true,
+        saldoQuitado: true,
+      }),
+    )
+
+    expect(
+      screen.getByText('Não foi possível verificar a galeria.'),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+
+    expect(recarregarGaleria).toHaveBeenCalledTimes(1)
+  })
+
+  it('oferece criar galeria quando o ensaio está realizado e quitado', () => {
+    galeriaState.galeria = null
+
+    renderDetalhes(
+      agendamento({
+        status: 'realizado',
+        entradaQuitada: true,
+        saldoQuitado: true,
+      }),
+    )
+
+    expect(
+      screen.getByRole('button', { name: /Criar galeria/ }),
+    ).toBeInTheDocument()
   })
 })

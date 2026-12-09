@@ -9,6 +9,7 @@ import {
   FileSignature,
   FileText,
   Images,
+  Loader2,
   MapPin,
   MessageCircle,
   Pencil,
@@ -39,6 +40,8 @@ import { FinalPaymentPanel } from '@/features/contracts/components/FinalPaymentP
 import { copyContractLink } from '@/features/contracts/lib/shareLink'
 import { useGalleryStore } from '@/features/galleries/store/galleryStore'
 import { GalleryStatusBadges } from '@/features/galleries/components/GalleryStatusBadges'
+import { useGaleriaDoEnsaio } from '@/features/galleries/hooks/useGaleriaDoEnsaio'
+import { useAppointmentStore } from '@/features/appointments/store/appointmentStore'
 import { useToastStore } from '@/shared/store/toastStore'
 import { useCrmLookups } from '@/features/appointments/lib/lookups'
 import { StatusBadge } from '@/features/appointments/components/StatusBadge'
@@ -77,13 +80,15 @@ export function AppointmentDetails({
   const saldoRestante = contrato?.saldoRestante ?? appointment.saldoRestante
   const taxaDeslocamento = appointment.taxaDeslocamento ?? 0
   const addToast = useToastStore((state) => state.addToast)
-  const galerias = useGalleryStore((state) => state.galerias)
   const createGallery = useGalleryStore((state) => state.createGallery)
-  const galeria = galerias.find(
-    (item) =>
-      (appointment.galeriaId && item.id === appointment.galeriaId) ||
-      item.agendamentoId === appointment.id,
-  )
+  const linkGallery = useAppointmentStore((state) => state.linkGallery)
+  const {
+    galeria,
+    carregando: carregandoGaleria,
+    erro: erroGaleria,
+    recarregar: recarregarGaleria,
+    definirGaleria,
+  } = useGaleriaDoEnsaio(appointment.id)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [cancelando, setCancelando] = useState(false)
   const [motivoCancelamento, setMotivoCancelamento] = useState('')
@@ -113,7 +118,10 @@ export function AppointmentDetails({
 
   const handleCreateGallery = async () => {
     try {
-      await createGallery(appointment.id)
+      const criada = await createGallery(appointment.id)
+      linkGallery(appointment.id, criada.id)
+      definirGaleria(criada)
+      recarregarGaleria()
       addToast('Galeria criada. Envie as mídias para liberar a seleção.')
     } catch {
       addToast('Não foi possível criar a galeria para este ensaio.')
@@ -521,8 +529,7 @@ export function AppointmentDetails({
                 zipBaixadoEm={galeria.zipBaixadoEm}
               />
               <span className="text-[11px] text-muted">
-                {galeria.midias.filter((midia) => midia.tipo === 'foto').length} fotos ·{' '}
-                {galeria.midias.filter((midia) => midia.tipo === 'video').length} vídeos
+                {galeria.totalFotos ?? 0} fotos · {galeria.totalVideos ?? 0} vídeos
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -544,6 +551,20 @@ export function AppointmentDetails({
               ) : null}
             </div>
           </div>
+        ) : erroGaleria ? (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] text-red-700">
+              Não foi possível verificar a galeria.
+            </p>
+            <Button size="sm" variant="secondary" onClick={recarregarGaleria}>
+              Tentar novamente
+            </Button>
+          </div>
+        ) : carregandoGaleria || galeria === undefined ? (
+          <p className="mt-2 flex items-center gap-2 text-[11px] text-muted">
+            <Loader2 className="size-3.5 animate-spin" />
+            Carregando galeria…
+          </p>
         ) : (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] text-muted">

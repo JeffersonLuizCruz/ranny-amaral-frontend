@@ -317,6 +317,7 @@ export function AppointmentDrawer() {
 
         {drawer.mode === 'view' && appointment ? (
           <AppointmentDetails
+            key={appointment.id}
             appointment={appointment}
             onEdit={() => openAppointmentDrawer(appointment.id, 'edit')}
             onDelete={handleDelete}

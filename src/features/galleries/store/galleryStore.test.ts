@@ -5,6 +5,7 @@ import type { Pagina } from '@/shared/api/types'
 
 const {
   listarMidias,
+  listarGalerias,
   buscarGaleria,
   enviarVersaoEditada,
   reprocessarPendentes,
@@ -12,6 +13,7 @@ const {
   entregarGaleria,
 } = vi.hoisted(() => ({
   listarMidias: vi.fn(),
+  listarGalerias: vi.fn(),
   buscarGaleria: vi.fn(),
   enviarVersaoEditada: vi.fn(),
   reprocessarPendentes: vi.fn(),
@@ -27,7 +29,7 @@ vi.mock('@/features/galleries/api/galeriasApi', () => ({
   entregarGaleria,
   isentarExtras: vi.fn(),
   liberarEdicao: vi.fn(),
-  listarGalerias: vi.fn(),
+  listarGalerias,
   listarMidias,
   publicarEntrega: vi.fn(),
   publicarSelecao: vi.fn(),
@@ -83,6 +85,7 @@ describe('galleryStore', () => {
     useGalleryStore.setState({
       galerias: [],
       paginaGalerias: null,
+      filtrosAtuais: {},
       galeriaAtual: null,
       midias: [],
       carregando: false,
@@ -116,6 +119,29 @@ describe('galleryStore', () => {
       'm2',
       'm3',
     ])
+  })
+
+  it('reaproveita os filtros atuais ao recarregar sem argumentos', async () => {
+    listarGalerias.mockResolvedValue({
+      itens: [],
+      pagina: 2,
+      tamanho: 12,
+      totalItens: 0,
+      totalPaginas: 0,
+      temAnterior: true,
+      temProxima: false,
+    })
+
+    await useGalleryStore
+      .getState()
+      .carregarGalerias({ status: 'entregue', pagina: 2, tamanho: 12 })
+    await useGalleryStore.getState().recarregar()
+
+    expect(listarGalerias).toHaveBeenLastCalledWith({
+      status: 'entregue',
+      pagina: 2,
+      tamanho: 12,
+    })
   })
 
   it('reenfileira pendentes e recarrega a galeria', async () => {

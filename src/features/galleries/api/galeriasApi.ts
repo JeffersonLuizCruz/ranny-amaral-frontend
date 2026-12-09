@@ -13,7 +13,7 @@ import type {
 } from '@/domain/galleries'
 import type { FaixaFotoExtra } from '@/domain/types'
 import { toMidia, type MidiaDto } from '@/features/galleries/api/midiaMapper'
-import { http, apiUrl } from '@/shared/api/httpClient'
+import { ApiError, apiUrl, http } from '@/shared/api/httpClient'
 import { toQuery } from '@/shared/api/query'
 import type { Pagina } from '@/shared/api/types'
 
@@ -331,8 +331,7 @@ export async function criarGaleria(agendamentoId: string): Promise<GaleriaEnsaio
   return toGaleria(dto)
 }
 
-export async function buscarGaleria(id: string): Promise<GaleriaDetalhe> {
-  const dto = await http.get<GaleriaDetalheDto>(`/galerias/${id}`)
+function toGaleriaDetalhe(dto: GaleriaDetalheDto): GaleriaDetalhe {
   const selecao = toSelecao(dto.selecao)
   const extras = toExtras(dto.extras)
   const pedidosExtras = dto.pedidosExtras?.map((item) => toExtras(item)!).filter(Boolean)
@@ -355,6 +354,37 @@ export async function buscarGaleria(id: string): Promise<GaleriaDetalhe> {
     resumoExtras,
     historico,
     pacoteNome: dto.pacoteNome ?? undefined,
+  }
+}
+
+export async function buscarGaleria(id: string): Promise<GaleriaDetalhe> {
+  const dto = await http.get<GaleriaDetalheDto>(`/galerias/${id}`)
+  return toGaleriaDetalhe(dto)
+}
+
+/**
+ * Busca a galeria de um ensaio sem depender da lista paginada de galerias.
+ *
+ * O 404 de recurso e o unico caso em que o ensaio realmente ainda nao tem
+ * galeria; outros 404 (rota antiga, por exemplo) continuam sendo erro.
+ */
+export async function buscarGaleriaDoEnsaio(
+  agendamentoId: string,
+): Promise<GaleriaDetalhe | null> {
+  try {
+    const dto = await http.get<GaleriaDetalheDto>(
+      `/galerias/por-agendamento/${encodeURIComponent(agendamentoId)}`,
+    )
+    return toGaleriaDetalhe(dto)
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status === 404 &&
+      error.codigo === 'RECURSO_NAO_ENCONTRADO'
+    ) {
+      return null
+    }
+    throw error
   }
 }
 
