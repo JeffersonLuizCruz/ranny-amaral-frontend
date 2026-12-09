@@ -165,7 +165,7 @@ describe('PublicSelectionPage', () => {
 
     renderPage()
 
-    expect(await screen.findByText('Para edição (3)')).toBeInTheDocument()
+    expect(await screen.findByText('Fotos terrestres (3)')).toBeInTheDocument()
     const numeros = screen
       .getAllByLabelText(/^Foto /)
       .map((elemento) => elemento.getAttribute('aria-label'))
@@ -785,8 +785,8 @@ describe('PublicSelectionPage', () => {
 
     renderPage()
 
-    expect(await screen.findByText('Para edição (1)')).toBeInTheDocument()
-    expect(screen.getByText('Prontas para baixar (1)')).toBeInTheDocument()
+    expect(await screen.findByText('Fotos terrestres (1)')).toBeInTheDocument()
+    expect(screen.getByText('Fotos aquáticas (1)')).toBeInTheDocument()
   })
 
   it('mostra o valor a pagar agora, não o total acumulado', async () => {

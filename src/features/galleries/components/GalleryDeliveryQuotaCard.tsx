@@ -47,8 +47,8 @@ export function GalleryDeliveryQuotaCard({
             Cotas de entrega
           </h3>
           <p className="mt-0.5 text-[11px] text-muted">
-            Defina quantas das {total} fotos inclusas o cliente recebe já editadas.
-            O restante vai para seleção e edição.
+            Defina quantas das {total} fotos inclusas o cliente recebe como
+            aquáticas (já editadas). O restante vai para seleção como terrestres.
           </p>
           {!galeria.cotasEntregaDefinidas ? (
             <p className="mt-1 text-[11px] font-medium text-amber-700">
@@ -59,19 +59,19 @@ export function GalleryDeliveryQuotaCard({
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
           <span className="rounded-full border border-line bg-canvas/70 px-2.5 py-1">
-            {fotosEdicaoDisponiveis} para seleção
+            {fotosEdicaoDisponiveis} terrestres
           </span>
           <span className="rounded-full border border-line bg-canvas/70 px-2.5 py-1">
-            {fotosProntasDisponiveis} já editadas
+            {fotosProntasDisponiveis} aquáticas
           </span>
         </div>
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,14rem)_1fr_auto] sm:items-end">
         <Field
-          label="Fotos já editadas inclusas"
+          label="Fotos aquáticas inclusas"
           htmlFor="gallery-ready-quota"
-          hint={`O restante fica para seleção: ${valorValido ? selecionaveis : '—'}.`}
+          hint={`O restante fica como terrestres: ${valorValido ? selecionaveis : '—'}.`}
         >
           <input
             id="gallery-ready-quota"
@@ -88,8 +88,9 @@ export function GalleryDeliveryQuotaCard({
 
         <div className="space-y-1 text-[11px] leading-relaxed">
           <p className="text-muted">
-            Para seleção: <strong className="text-ink">{selecionaveis}</strong> · Já
-            editadas: <strong className="text-ink">{valorValido ? prontasNumero : '—'}</strong>
+            Terrestres: <strong className="text-ink">{selecionaveis}</strong> ·
+            Aquáticas:{' '}
+            <strong className="text-ink">{valorValido ? prontasNumero : '—'}</strong>
           </p>
           {!valorValido ? (
             <p className="font-medium text-red-600">
@@ -97,13 +98,13 @@ export function GalleryDeliveryQuotaCard({
             </p>
           ) : faltamProntas > 0 ? (
             <p className="font-medium text-amber-700">
-              Faltam {faltamProntas} foto(s) já editada(s) publicada(s) para atender a
+              Faltam {faltamProntas} foto(s) aquática(s) publicada(s) para atender a
               cota.
             </p>
           ) : null}
           {valorValido && faltamEdicao > 0 ? (
             <p className="font-medium text-amber-700">
-              Faltam {faltamEdicao} foto(s) para seleção publicada(s) para atender a
+              Faltam {faltamEdicao} foto(s) terrestre(s) publicada(s) para atender a
               cota.
             </p>
           ) : null}

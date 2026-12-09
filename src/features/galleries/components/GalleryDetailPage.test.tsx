@@ -179,7 +179,7 @@ describe('GalleryDetailPage', () => {
     expect(screen.getByText(/Pacote Promocional/)).toBeInTheDocument()
     expect(screen.getByText('Fila de edição')).toBeInTheDocument()
     expect(screen.getByText('1 aguardando edição · 3 de 4 fotos prontas')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Enviar editadas em lote (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar aquáticas em lote (1)' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Todas (5)' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -219,7 +219,7 @@ describe('GalleryDetailPage', () => {
 
       expect(screen.getByRole('button', { name: 'Enviar vídeo' })).toBeInTheDocument()
       expect(
-        screen.queryByRole('button', { name: 'Enviar fotos' }),
+        screen.queryByRole('button', { name: 'Enviar fotos terrestres' }),
       ).not.toBeInTheDocument()
       expect(screen.getByLabelText('Remover video.mp4')).toBeInTheDocument()
       expect(screen.queryByLabelText('Remover foto.jpg')).not.toBeInTheDocument()
@@ -263,7 +263,9 @@ describe('GalleryDetailPage', () => {
 
     renderPage()
 
-    expect(screen.getByRole('button', { name: 'Enviar fotos' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Enviar fotos terrestres' }),
+    ).toBeInTheDocument()
     expect(screen.getByLabelText('Remover foto.jpg')).toBeInTheDocument()
   })
 

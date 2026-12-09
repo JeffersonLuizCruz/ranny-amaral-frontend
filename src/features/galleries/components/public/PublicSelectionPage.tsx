@@ -204,9 +204,9 @@ export function PublicSelectionPage() {
   const motivoEnvio = podeEnviar
     ? undefined
     : cotasEntregaDefinidas && selecionadasEdicao < fotosSelecionaveis
-      ? `Faltam ${fotosSelecionaveis - selecionadasEdicao} foto(s) para edição`
+      ? `Faltam ${fotosSelecionaveis - selecionadasEdicao} foto(s) terrestres`
       : cotasEntregaDefinidas && selecionadasProntas < fotosProntasInclusas
-        ? `Faltam ${fotosProntasInclusas - selecionadasProntas} foto(s) já editadas`
+        ? `Faltam ${fotosProntasInclusas - selecionadasProntas} foto(s) aquáticas`
         : !cotasEntregaDefinidas && fotoIds.size < fotosInclusas
           ? `Faltam ${fotosInclusas - fotoIds.size} foto(s) do pacote`
           : videoIds.size > videosInclusos
@@ -241,13 +241,13 @@ export function PublicSelectionPage() {
     } else {
       if (selecionadasEdicao < fotosSelecionaveis) {
         setErro(
-          `Selecione as ${fotosSelecionaveis} fotos para edição inclusas no pacote.`,
+          `Selecione as ${fotosSelecionaveis} fotos terrestres inclusas no pacote.`,
         )
         return false
       }
       if (selecionadasProntas < fotosProntasInclusas) {
         setErro(
-          `Selecione as ${fotosProntasInclusas} fotos já editadas inclusas no pacote.`,
+          `Selecione as ${fotosProntasInclusas} fotos aquáticas inclusas no pacote.`,
         )
         return false
       }
@@ -696,7 +696,7 @@ export function PublicSelectionPage() {
           <span className={galleryChip}>
             {fotosInclusas} {fotosInclusas === 1 ? 'foto' : 'fotos'} inclusas
             {cotasEntregaDefinidas
-              ? ` · ${fotosSelecionaveis} para edição + ${fotosProntasInclusas} já editadas`
+              ? ` · ${fotosSelecionaveis} terrestres + ${fotosProntasInclusas} aquáticas`
               : ''}
           </span>
           <span className={galleryChip}>
@@ -751,7 +751,7 @@ export function PublicSelectionPage() {
             action={
               <p className="hidden max-w-sm text-right text-[11px] leading-relaxed text-[var(--gallery-subtle)] sm:block">
                 {cotasEntregaDefinidas
-                  ? `Cotas separadas: ${fotosSelecionaveis} para edição e ${fotosProntasInclusas} já editadas`
+                  ? `Cotas separadas: ${fotosSelecionaveis} terrestres e ${fotosProntasInclusas} aquáticas`
                   : 'As duas listas contam na mesma cota do pacote'}
               </p>
             }
@@ -760,7 +760,7 @@ export function PublicSelectionPage() {
           {fotosParaEdicao.length > 0 ? (
             <div className="mt-6">
               <h3 className="text-base font-semibold text-[var(--gallery-ink)]">
-                Para edição ({fotosParaEdicao.length})
+                Fotos terrestres ({fotosParaEdicao.length})
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-[var(--gallery-muted)]">
                 {cotasEntregaDefinidas
@@ -791,7 +791,7 @@ export function PublicSelectionPage() {
           {fotosProntas.length > 0 ? (
             <div className="mt-8">
               <h3 className="text-base font-semibold text-[var(--gallery-ink)]">
-                Prontas para baixar ({fotosProntas.length})
+                Fotos aquáticas ({fotosProntas.length})
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-[var(--gallery-muted)]">
                 {cotasEntregaDefinidas
@@ -799,8 +799,8 @@ export function PublicSelectionPage() {
                       extrasProntas > 0 ? ` + ${extrasProntas} extra(s)` : ''
                     } · `
                   : ''}
-                Estas fotos já estão editadas e ficam disponíveis para download
-                após o envio da seleção.
+                Estas fotos aquáticas já estão editadas e ficam disponíveis para
+                download após o envio da seleção.
               </p>
               <div className="mt-4">
                 <PublicMediaGrid
@@ -871,11 +871,11 @@ export function PublicSelectionPage() {
               <strong className="text-[var(--gallery-ink)]">
                 {selecionadasEdicao}/{fotosSelecionaveis}
               </strong>{' '}
-              para edição ·{' '}
+              terrestres ·{' '}
               <strong className="text-[var(--gallery-ink)]">
                 {selecionadasProntas}/{fotosProntasInclusas}
               </strong>{' '}
-              já editadas
+              aquáticas
             </p>
           ) : (
             <p>
@@ -889,7 +889,7 @@ export function PublicSelectionPage() {
             Extras na seleção: <strong className="text-[var(--gallery-ink)]">{extras}</strong>
             {extras > 0
               ? cotasEntregaDefinidas
-                ? ` (${extrasEdicao} de edição + ${extrasProntas} já editadas) · ${formatBRL(valorExtras)}`
+                ? ` (${extrasEdicao} terrestres + ${extrasProntas} aquáticas) · ${formatBRL(valorExtras)}`
                 : ` · ${formatBRL(valorExtras)}`
               : ''}
           </p>

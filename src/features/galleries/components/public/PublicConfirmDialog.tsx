@@ -66,9 +66,9 @@ export function PublicConfirmDialog({
               <>
                 Pacote:{' '}
                 <strong className="text-[var(--gallery-ink)]">{fotosSelecionaveis}</strong>{' '}
-                {fotosSelecionaveis === 1 ? 'foto' : 'fotos'} para edição +{' '}
+                {fotosSelecionaveis === 1 ? 'foto terrestre' : 'fotos terrestres'} +{' '}
                 <strong className="text-[var(--gallery-ink)]">{fotosProntasInclusas}</strong>{' '}
-                já editada{fotosProntasInclusas === 1 ? '' : 's'} para baixar.
+                {fotosProntasInclusas === 1 ? 'aquática' : 'aquáticas'} para baixar.
               </>
             ) : (
               <>

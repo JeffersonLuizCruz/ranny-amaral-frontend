@@ -353,14 +353,14 @@ export function GalleryDetailPage() {
   const alternarFinalidade = (midia: MidiaGaleria) => {
     if (!podeEditarMidias) return
     if (midia.finalidade === 'edicao' && midia.editadaDisponivel) {
-      addToast('Remova a versão editada antes de marcar esta foto como pronta.')
+      addToast('Remova a versão editada antes de marcar esta foto como aquática.')
       return
     }
     const nova = midia.finalidade === 'pronta' ? 'edicao' : 'pronta'
     const confirmado = window.confirm(
       nova === 'pronta'
-        ? 'Marcar esta foto como já editada? Ela será liberada para download após a seleção.'
-        : 'Marcar esta foto como original para edição?',
+        ? 'Marcar esta foto como aquática (já editada)? Ela será liberada para download após a seleção.'
+        : 'Marcar esta foto como terrestre (original para edição)?',
     )
     if (!confirmado) return
     void executar(
@@ -449,7 +449,7 @@ export function GalleryDetailPage() {
                 {galeria.fotosInclusas ?? 0} fotos e {galeria.videosInclusos ?? 0}{' '}
                 vídeos inclusos
                 {(galeria.fotosProntasInclusas ?? 0) > 0
-                  ? ` (${galeria.fotosSelecionaveis ?? 0} para seleção + ${galeria.fotosProntasInclusas} já editadas)`
+                  ? ` (${galeria.fotosSelecionaveis ?? 0} terrestres + ${galeria.fotosProntasInclusas} aquáticas)`
                   : ''}
                 {(galeria.videosInclusos ?? 0) > 0 ? ' (opcional)' : ''} · extra{' '}
                 {galeria.faixasFotoExtra && galeria.faixasFotoExtra.length > 0
@@ -575,14 +575,14 @@ export function GalleryDetailPage() {
                 <>
                   <GalleryMediaUploader
                     galleryId={galeria.id}
-                    label="Enviar fotos"
+                    label="Enviar fotos terrestres"
                     finalidade="edicao"
                     tipo="foto"
                     accept={FOTO_ACCEPT}
                   />
                   <GalleryMediaUploader
                     galleryId={galeria.id}
-                    label="Enviar já editadas"
+                    label="Enviar fotos aquáticas"
                     finalidade="pronta"
                     tipo="foto"
                     accept={FOTO_ACCEPT}
@@ -693,7 +693,7 @@ export function GalleryDetailPage() {
           {!podeEditarMidias &&
           prontas.some((midia) => midia.finalidade === 'pronta') ? (
             <p className="mt-2 text-[10px] text-muted">
-              Para substituir uma foto já editada depois da seleção, reabra a
+              Para substituir uma foto aquática depois da seleção, reabra a
               seleção primeiro.
             </p>
           ) : null}
@@ -718,7 +718,7 @@ export function GalleryDetailPage() {
                     disabled={fotosParaEditar.length === 0}
                   >
                     <Upload className="size-3.5" />
-                    Enviar editadas em lote ({fotosParaEditar.length})
+                    Enviar aquáticas em lote ({fotosParaEditar.length})
                   </Button>
                 ) : null}
               </div>

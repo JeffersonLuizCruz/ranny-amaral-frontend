@@ -77,8 +77,8 @@ export function PublicSelectionBar({
             >
               {cotasMistas ? (
                 <>
-                  {fotosEdicaoSelecionadas ?? 0}/{fotosSelecionaveis} para edição ·{' '}
-                  {fotosProntasSelecionadas ?? 0}/{fotosProntasInclusas} já editadas
+                  {fotosEdicaoSelecionadas ?? 0}/{fotosSelecionaveis} terrestres ·{' '}
+                  {fotosProntasSelecionadas ?? 0}/{fotosProntasInclusas} aquáticas
                 </>
               ) : (
                 <>

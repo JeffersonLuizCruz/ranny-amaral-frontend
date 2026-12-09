@@ -168,7 +168,7 @@ export function GalleryEditedBatchUploadDialog({
     <Modal
       open={open}
       onClose={fechar}
-      title="Enviar versões editadas em lote"
+      title="Enviar fotos aquáticas em lote"
       description="Associamos cada arquivo pelo número da foto ou pelo nome original."
     >
       <div className="space-y-4">

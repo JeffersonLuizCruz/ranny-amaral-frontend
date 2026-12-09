@@ -284,8 +284,8 @@ function GalleryMediaTile({
             aria-label={`Alterar finalidade de ${midia.nomeArquivo}`}
             title={
               midia.finalidade === 'pronta'
-                ? 'Marcar como foto para edição'
-                : 'Marcar como foto já editada'
+                ? 'Marcar como foto terrestre'
+                : 'Marcar como foto aquática'
             }
             className="grid size-6 shrink-0 place-items-center rounded-full bg-white/90 text-sky-700 transition hover:bg-white"
           >
