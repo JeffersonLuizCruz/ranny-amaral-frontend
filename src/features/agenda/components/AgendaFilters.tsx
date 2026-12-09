@@ -4,20 +4,28 @@ import { SlidersHorizontal } from 'lucide-react'
 import { STATUS_META, STATUS_ORDER } from '@/domain/constants'
 import type { AgendaPaymentFilter } from '@/domain/types'
 import { cn } from '@/shared/lib/cn'
-import { useActiveFilterCount } from '@/features/agenda/lib/filters'
-import { paymentStateOf } from '@/features/agenda/lib/paymentState'
+import {
+  useActiveFilterCount,
+  useContratosPorAgendamento,
+} from '@/features/agenda/lib/filters'
+import {
+  contarEtapas,
+  ETAPA_CONTRATO_META,
+  ETAPAS_CONTRATO,
+} from '@/features/agenda/lib/etapasContrato'
+import { paymentStateOf, PAYMENT_STATE_LABEL } from '@/features/agenda/lib/paymentState'
 import { useAgendaStore } from '@/features/agenda/store/agendaStore'
 import { useAppointmentStore } from '@/features/appointments/store/appointmentStore'
+import { useContractStore } from '@/features/contracts/store/contractStore'
 import { usePackageStore } from '@/features/packages/store/packageStore'
 
 const PAYMENT_OPTIONS: Array<{
   value: AgendaPaymentFilter
-  label: string
   dot: string
 }> = [
-  { value: 'quitado', label: 'Quitado', dot: 'bg-emerald-500' },
-  { value: 'entrada_pendente', label: 'Entrada pendente', dot: 'bg-amber-500' },
-  { value: 'saldo_pendente', label: 'Saldo final pendente', dot: 'bg-orange-500' },
+  { value: 'quitado', dot: 'bg-emerald-500' },
+  { value: 'entrada_pendente', dot: 'bg-amber-500' },
+  { value: 'saldo_pendente', dot: 'bg-orange-500' },
 ]
 
 export function AgendaFilters({ className }: { className?: string }) {
@@ -29,11 +37,17 @@ export function AgendaFilters({ className }: { className?: string }) {
   const toggleStatusFilter = useAgendaStore((state) => state.toggleStatusFilter)
   const togglePackageFilter = useAgendaStore((state) => state.togglePackageFilter)
   const togglePaymentFilter = useAgendaStore((state) => state.togglePaymentFilter)
+  const toggleEtapaFilter = useAgendaStore((state) => state.toggleEtapaFilter)
+  const hiddenEtapasContrato = useAgendaStore(
+    (state) => state.filters.hiddenEtapasContrato,
+  )
   const clearFilters = useAgendaStore((state) => state.clearFilters)
   const activeCount = useActiveFilterCount()
 
   const appointments = useAppointmentStore((state) => state.appointments)
   const pacotes = usePackageStore((state) => state.pacotes)
+  const contratosCarregado = useContractStore((state) => state.carregado)
+  const contratosPorAgendamento = useContratosPorAgendamento()
 
   const statusCounts = useMemo(() => {
     const map = new Map<string, number>()
@@ -60,6 +74,11 @@ export function AgendaFilters({ className }: { className?: string }) {
     return map
   }, [appointments])
 
+  const etapaCounts = useMemo(
+    () => contarEtapas(appointments, contratosPorAgendamento),
+    [appointments, contratosPorAgendamento],
+  )
+
   return (
     <div className={cn('space-y-4', className)}>
       <div className="flex items-center justify-between gap-2">
@@ -80,6 +99,9 @@ export function AgendaFilters({ className }: { className?: string }) {
 
       <div>
         <p className="mb-1.5 text-[11px] font-medium text-muted">Status</p>
+        <p className="-mt-1 mb-1.5 text-[10px] leading-snug text-muted">
+          Reservado = ainda não confirmado.
+        </p>
         <ul className="space-y-0.5">
           {STATUS_ORDER.map((status) => {
             const meta = STATUS_META[status]
@@ -108,6 +130,9 @@ export function AgendaFilters({ className }: { className?: string }) {
 
       <div>
         <p className="mb-1.5 text-[11px] font-medium text-muted">Financeiro</p>
+        <p className="-mt-1 mb-1.5 text-[10px] leading-snug text-muted">
+          Situação do pagamento do ensaio.
+        </p>
         <ul className="space-y-0.5">
           {PAYMENT_OPTIONS.map((option) => {
             const checked = !hiddenPaymentStates.includes(option.value)
@@ -123,7 +148,7 @@ export function AgendaFilters({ className }: { className?: string }) {
                   />
                   <span className={cn('size-2 rounded-full', option.dot)} />
                   <span className="min-w-0 flex-1 truncate text-xs text-ink">
-                    {option.label}
+                    {PAYMENT_STATE_LABEL[option.value]}
                   </span>
                   <span className="tabular text-[10px] text-muted">
                     {paymentCounts.get(option.value) ?? 0}
@@ -134,6 +159,45 @@ export function AgendaFilters({ className }: { className?: string }) {
           })}
         </ul>
       </div>
+
+      {contratosCarregado ? (
+        <div>
+          <p className="mb-1.5 text-[11px] font-medium text-muted">
+            Etapa do contrato
+          </p>
+          <p className="-mt-1 mb-1.5 text-[10px] leading-snug text-muted">
+            O que falta para o ensaio ser confirmado.
+          </p>
+          <ul className="space-y-0.5">
+            {ETAPAS_CONTRATO.map((etapa) => {
+              const checked = !hiddenEtapasContrato.includes(etapa)
+              const meta = ETAPA_CONTRATO_META[etapa]
+
+              return (
+                <li key={etapa}>
+                  <label
+                    title={meta.description}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-0.5 transition hover:bg-slate-50"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleEtapaFilter(etapa)}
+                      className="size-3.5 rounded border-line accent-brand-600"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-xs text-ink">
+                      {meta.label}
+                    </span>
+                    <span className="tabular text-[10px] text-muted">
+                      {etapaCounts.get(etapa) ?? 0}
+                    </span>
+                  </label>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : null}
 
       <div>
         <p className="mb-1.5 text-[11px] font-medium text-muted">Pacotes</p>

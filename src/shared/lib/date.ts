@@ -61,10 +61,13 @@ export function getWeekStart(date: Date): Date {
 export function shiftDate(date: Date, view: CalendarView, direction: 1 | -1): Date {
   if (view === 'month') return addMonths(date, direction)
   if (view === 'week') return addWeeks(date, direction)
+  if (view === 'list') return date
   return addDays(date, direction)
 }
 
 export function formatViewTitle(date: Date, view: CalendarView, compact = false): string {
+  if (view === 'list') return 'Ensaios'
+
   if (view === 'month') {
     return capitalize(format(date, "MMMM 'de' yyyy", { locale: ptBR }))
   }

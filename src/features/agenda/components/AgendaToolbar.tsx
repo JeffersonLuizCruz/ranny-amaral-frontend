@@ -9,6 +9,7 @@ const VIEWS: Array<{ value: CalendarView; label: string }> = [
   { value: 'month', label: 'Mês' },
   { value: 'week', label: 'Semana' },
   { value: 'day', label: 'Dia' },
+  { value: 'list', label: 'Lista' },
 ]
 
 export function ViewSwitcher({ className }: { className?: string }) {

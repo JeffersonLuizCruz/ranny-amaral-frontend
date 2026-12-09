@@ -1,6 +1,6 @@
 import type { PagamentoEntrada, PagamentoSaldo, PagamentoStatus } from './payments'
 
-export type CalendarView = 'month' | 'week' | 'day'
+export type CalendarView = 'month' | 'week' | 'day' | 'list'
 
 export type AgendamentoStatus = 'reservado' | 'confirmado' | 'realizado' | 'cancelado'
 
@@ -188,6 +188,20 @@ export type AgendaPaymentFilter =
   | 'saldo_pendente'
   | 'quitado'
 
+/** Intervalo padrão da visualização em lista da agenda. */
+export type AgendaListRange = 'upcoming' | 'all'
+
+/**
+ * Etapa pendente do contrato de um ensaio.
+ *
+ * `sem_contrato` cobre reservas avulsas ou ensaios desvinculados de contrato.
+ */
+export type EtapaContrato =
+  | 'rascunho'
+  | 'aguardando_cliente'
+  | 'comprovante_em_analise'
+  | 'sem_contrato'
+
 export interface AgendaFilters {
   /** Empty means every status is visible. */
   hiddenStatuses: AgendamentoStatus[]
@@ -195,6 +209,8 @@ export interface AgendaFilters {
   hiddenPackageIds: string[]
   /** Empty means every financial state is visible. */
   hiddenPaymentStates: AgendaPaymentFilter[]
+  /** Empty means every contract stage is visible. */
+  hiddenEtapasContrato: EtapaContrato[]
 }
 
 /**

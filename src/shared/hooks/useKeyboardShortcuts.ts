@@ -34,15 +34,21 @@ export function useKeyboardShortcuts(): void {
           event.preventDefault()
           state.setView('day')
           break
+        case 'l':
+          event.preventDefault()
+          state.setView('list')
+          break
         case 'n':
           event.preventDefault()
           state.openCreateDrawer(state.selectedDate, '09:00')
           break
         case 'arrowleft':
+          if (state.view === 'list') return
           event.preventDefault()
           state.navigate(-1)
           break
         case 'arrowright':
+          if (state.view === 'list') return
           event.preventDefault()
           state.navigate(1)
           break

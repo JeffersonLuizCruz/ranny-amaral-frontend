@@ -2,11 +2,13 @@ import { create } from 'zustand'
 
 import type {
   AgendaFilters,
+  AgendaListRange,
   AgendaPaymentFilter,
   AgendamentoStatus,
   AppointmentDrawerState,
   BloqueioAgenda,
   CalendarView,
+  EtapaContrato,
 } from '@/domain/types'
 import { fromDateKey, shiftDate, toDateKey } from '@/shared/lib/date'
 
@@ -22,12 +24,15 @@ const EMPTY_FILTERS: AgendaFilters = {
   hiddenStatuses: [],
   hiddenPackageIds: [],
   hiddenPaymentStates: [],
+  hiddenEtapasContrato: [],
 }
 
 interface AgendaState {
   view: CalendarView
   /** `yyyy-MM-dd` local date key. */
   selectedDate: string
+  /** Intervalo mostrado pela visualização em lista. */
+  listRange: AgendaListRange
   sidebarOpen: boolean
   filters: AgendaFilters
   drawer: AppointmentDrawerState
@@ -36,12 +41,14 @@ interface AgendaState {
 
   setView: (view: CalendarView) => void
   setSelectedDate: (date: Date | string) => void
+  setListRange: (range: AgendaListRange) => void
   goToday: () => void
   navigate: (direction: 1 | -1) => void
   setSidebarOpen: (open: boolean) => void
   toggleStatusFilter: (status: AgendamentoStatus) => void
   togglePackageFilter: (packageId: string) => void
   togglePaymentFilter: (state: AgendaPaymentFilter) => void
+  toggleEtapaFilter: (etapa: EtapaContrato) => void
   clearFilters: () => void
   openCreateDrawer: (date?: Date | string, startTime?: string, clienteId?: string) => void
   openAppointmentDrawer: (
@@ -61,6 +68,7 @@ function initialView(): CalendarView {
 export const useAgendaStore = create<AgendaState>((set, get) => ({
   view: initialView(),
   selectedDate: toDateKey(new Date()),
+  listRange: 'upcoming',
   sidebarOpen: false,
   filters: EMPTY_FILTERS,
   drawer: CLOSED_DRAWER,
@@ -71,6 +79,8 @@ export const useAgendaStore = create<AgendaState>((set, get) => ({
 
   setSelectedDate: (date) =>
     set({ selectedDate: typeof date === 'string' ? date : toDateKey(date) }),
+
+  setListRange: (listRange) => set({ listRange }),
 
   goToday: () => set({ selectedDate: toDateKey(new Date()) }),
 
@@ -117,6 +127,19 @@ export const useAgendaStore = create<AgendaState>((set, get) => ({
           hiddenPaymentStates: hidden.includes(paymentState)
             ? hidden.filter((item) => item !== paymentState)
             : [...hidden, paymentState],
+        },
+      }
+    }),
+
+  toggleEtapaFilter: (etapa) =>
+    set((state) => {
+      const hidden = state.filters.hiddenEtapasContrato
+      return {
+        filters: {
+          ...state.filters,
+          hiddenEtapasContrato: hidden.includes(etapa)
+            ? hidden.filter((item) => item !== etapa)
+            : [...hidden, etapa],
         },
       }
     }),

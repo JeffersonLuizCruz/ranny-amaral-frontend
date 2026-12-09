@@ -59,10 +59,10 @@ describe('ContractsPage', () => {
 
     expect(screen.getByLabelText('Buscar contrato')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /Cliente não aceitou/ }),
+      screen.getByRole('button', { name: /Enviar contrato/ }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /Falta pagar a entrada/ }),
+      screen.getByRole('button', { name: /Aguardando cliente/ }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /Comprovantes para aprovar/ }),
@@ -79,10 +79,10 @@ describe('ContractsPage', () => {
 
     expect(screen.queryByLabelText('Buscar contrato')).not.toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /Cliente não aceitou/ }),
+      screen.getByRole('button', { name: /Enviar contrato/ }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /Falta pagar a entrada/ }),
+      screen.getByRole('button', { name: /Aguardando cliente/ }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /Comprovantes para aprovar/ }),
@@ -93,6 +93,22 @@ describe('ContractsPage', () => {
     expect(carregarPaginaContratos).toHaveBeenCalledWith({
       pagina: 0,
       tamanho: 12,
+    })
+  })
+
+  it('envia a fila de aguardando cliente para a API', async () => {
+    useAuthStore.setState({ usuario: montarUsuario('gestor') })
+
+    renderPage()
+
+    fireEvent.click(screen.getByRole('button', { name: /Aguardando cliente/ }))
+
+    await waitFor(() => {
+      expect(carregarPaginaContratos).toHaveBeenLastCalledWith({
+        situacao: 'aguardando_cliente',
+        pagina: 0,
+        tamanho: 12,
+      })
     })
   })
 

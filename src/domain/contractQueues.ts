@@ -8,8 +8,8 @@ import type { Contrato } from './contracts'
  */
 export type ContratoSituacao =
   | 'todos'
-  | 'aguardando_aceite'
-  | 'entrada_em_aberto'
+  | 'rascunho'
+  | 'aguardando_cliente'
   | 'comprovante_em_analise'
 
 export interface SituacaoContratoMeta {
@@ -25,13 +25,14 @@ export const SITUACAO_CONTRATO_META: Record<
     label: 'Todos',
     description: 'Todos os contratos, independentemente da pendência.',
   },
-  aguardando_aceite: {
-    label: 'Cliente não aceitou',
-    description: 'O cliente ainda precisa aceitar o contrato.',
+  rascunho: {
+    label: 'Enviar contrato',
+    description: 'O link de aceite ainda não foi enviado ao cliente.',
   },
-  entrada_em_aberto: {
-    label: 'Falta pagar a entrada',
-    description: 'O contrato já foi aceito, mas a entrada ainda não foi paga.',
+  aguardando_cliente: {
+    label: 'Aguardando cliente',
+    description:
+      'O cliente ainda não assinou ou não anexou o comprovante de entrada.',
   },
   comprovante_em_analise: {
     label: 'Comprovantes para aprovar',
@@ -41,10 +42,15 @@ export const SITUACAO_CONTRATO_META: Record<
 
 export const SITUACOES_CONTRATO: ContratoSituacao[] = [
   'todos',
-  'aguardando_aceite',
-  'entrada_em_aberto',
+  'rascunho',
+  'aguardando_cliente',
   'comprovante_em_analise',
 ]
+
+/** Contrato ainda sem link de aceite gerado. */
+export function contratoEmRascunho(contrato: Contrato): boolean {
+  return contrato.statusAceite === 'rascunho'
+}
 
 /**
  * Comprovante enviado, ainda não aprovado e sem rejeição registrada.
@@ -82,6 +88,17 @@ export function contratoComEntradaEmAberto(contrato: Contrato): boolean {
   )
 }
 
+/**
+ * Aguardando o cliente: ainda não assinou, ou assinou e não anexou o
+ * comprovante de entrada. Rascunhos ficam fora desta fila.
+ */
+export function contratoAguardandoCliente(contrato: Contrato): boolean {
+  return (
+    !contratoEmRascunho(contrato) &&
+    (contratoAguardandoAceite(contrato) || contratoComEntradaEmAberto(contrato))
+  )
+}
+
 export function contratoPertenceSituacao(
   contrato: Contrato,
   situacao: ContratoSituacao,
@@ -89,12 +106,13 @@ export function contratoPertenceSituacao(
   switch (situacao) {
     case 'todos':
       return true
+    case 'rascunho':
+      return contratoEmRascunho(contrato)
+    case 'aguardando_cliente':
+      return contratoAguardandoCliente(contrato)
     case 'comprovante_em_analise':
-      return contratoComComprovanteEmAnalise(contrato)
-    case 'aguardando_aceite':
-      return contratoAguardandoAceite(contrato)
-    case 'entrada_em_aberto':
-      return contratoComEntradaEmAberto(contrato)
+      return !contratoEmRascunho(contrato) &&
+        contratoComComprovanteEmAnalise(contrato)
   }
 }
 
@@ -110,8 +128,8 @@ export function filtrarContratosPorSituacao(
 
 export interface ContagemSituacoesContrato {
   todos: number
-  aguardando_aceite: number
-  entrada_em_aberto: number
+  rascunho: number
+  aguardando_cliente: number
   comprovante_em_analise: number
 }
 
@@ -120,18 +138,18 @@ export function contarSituacoesContrato(
 ): ContagemSituacoesContrato {
   const contagem: ContagemSituacoesContrato = {
     todos: contratos.length,
-    aguardando_aceite: 0,
-    entrada_em_aberto: 0,
+    rascunho: 0,
+    aguardando_cliente: 0,
     comprovante_em_analise: 0,
   }
 
   for (const contrato of contratos) {
-    if (contratoComComprovanteEmAnalise(contrato)) {
+    if (contratoEmRascunho(contrato)) {
+      contagem.rascunho += 1
+    } else if (contratoComComprovanteEmAnalise(contrato)) {
       contagem.comprovante_em_analise += 1
-    } else if (contratoAguardandoAceite(contrato)) {
-      contagem.aguardando_aceite += 1
-    } else if (contratoComEntradaEmAberto(contrato)) {
-      contagem.entrada_em_aberto += 1
+    } else if (contratoAguardandoCliente(contrato)) {
+      contagem.aguardando_cliente += 1
     }
   }
 

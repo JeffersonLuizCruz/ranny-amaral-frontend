@@ -4,8 +4,10 @@ import type { Contrato } from './contracts'
 import {
   contarSituacoesContrato,
   contratoAguardandoAceite,
+  contratoAguardandoCliente,
   contratoComComprovanteEmAnalise,
   contratoComEntradaEmAberto,
+  contratoEmRascunho,
   filtrarContratosPorSituacao,
 } from './contractQueues'
 
@@ -90,15 +92,28 @@ describe('contractQueues', () => {
     ).toBe(false)
   })
 
-  it('coloca pendentes e expirados em "Cliente não aceitou"', () => {
+  it('identifica contrato em rascunho', () => {
+    expect(contratoEmRascunho(contrato({ statusAceite: 'rascunho' }))).toBe(true)
+    expect(contratoEmRascunho(contrato({ statusAceite: 'pendente' }))).toBe(false)
+  })
+
+  it('coloca pendentes e expirados em "Aguardando cliente"', () => {
     expect(
-      contratoAguardandoAceite(contrato({ statusAceite: 'pendente' })),
+      contratoAguardandoCliente(contrato({ statusAceite: 'pendente' })),
     ).toBe(true)
     expect(
-      contratoAguardandoAceite(contrato({ statusAceite: 'expirado' })),
+      contratoAguardandoCliente(contrato({ statusAceite: 'expirado' })),
     ).toBe(true)
     expect(
-      contratoAguardandoAceite(contrato({ statusAceite: 'rascunho' })),
+      contratoAguardandoCliente(contrato({ statusAceite: 'rascunho' })),
+    ).toBe(false)
+  })
+
+  it('junta aceito sem comprovante em "Aguardando cliente"', () => {
+    expect(contratoAguardandoCliente(contrato())).toBe(true)
+    expect(contratoAguardandoCliente(comComprovante())).toBe(false)
+    expect(
+      contratoAguardandoCliente(contrato({ statusEntrada: 'confirmado' })),
     ).toBe(false)
   })
 
@@ -107,6 +122,7 @@ describe('contractQueues', () => {
 
     expect(contratoComComprovanteEmAnalise(pendenteComComprovante)).toBe(true)
     expect(contratoAguardandoAceite(pendenteComComprovante)).toBe(false)
+    expect(contratoAguardandoCliente(pendenteComComprovante)).toBe(false)
   })
 
   it('coloca entrada em aberto apenas em contratos já aceitos', () => {
@@ -146,9 +162,22 @@ describe('contractQueues', () => {
 
     expect(contagem).toEqual({
       todos: 4,
-      aguardando_aceite: 1,
-      entrada_em_aberto: 1,
+      rascunho: 1,
+      aguardando_cliente: 2,
       comprovante_em_analise: 1,
+    })
+  })
+
+  it('trata rascunho com comprovante residual como "Enviar contrato"', () => {
+    const contagem = contarSituacoesContrato([
+      comComprovante({ id: 'rascunho-com-comprovante', statusAceite: 'rascunho' }),
+    ])
+
+    expect(contagem).toEqual({
+      todos: 1,
+      rascunho: 1,
+      aguardando_cliente: 0,
+      comprovante_em_analise: 0,
     })
   })
 
@@ -157,21 +186,20 @@ describe('contractQueues', () => {
       contrato({ id: 'aceite-pendente', statusAceite: 'pendente' }),
       contrato({ id: 'sem-entrada', statusAceite: 'aceito' }),
       comComprovante({ id: 'em-analise' }),
+      contrato({ id: 'rascunho', statusAceite: 'rascunho' }),
     ]
 
     expect(
       filtrarContratosPorSituacao(contratos, 'todos').map((item) => item.id),
-    ).toEqual(['aceite-pendente', 'sem-entrada', 'em-analise'])
+    ).toEqual(['aceite-pendente', 'sem-entrada', 'em-analise', 'rascunho'])
     expect(
-      filtrarContratosPorSituacao(contratos, 'aguardando_aceite').map(
+      filtrarContratosPorSituacao(contratos, 'rascunho').map((item) => item.id),
+    ).toEqual(['rascunho'])
+    expect(
+      filtrarContratosPorSituacao(contratos, 'aguardando_cliente').map(
         (item) => item.id,
       ),
-    ).toEqual(['aceite-pendente'])
-    expect(
-      filtrarContratosPorSituacao(contratos, 'entrada_em_aberto').map(
-        (item) => item.id,
-      ),
-    ).toEqual(['sem-entrada'])
+    ).toEqual(['aceite-pendente', 'sem-entrada'])
     expect(
       filtrarContratosPorSituacao(contratos, 'comprovante_em_analise').map(
         (item) => item.id,

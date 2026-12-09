@@ -27,6 +27,7 @@ export function AgendaPage() {
   const carregado = useAppointmentStore((state) => state.carregado)
 
   useEffect(() => {
+    if (view === 'list') return
     const { inicio, fim } = periodoVisivel(fromDateKey(selectedDate), view)
     void carregarBloqueios(inicio.toISOString(), fim.toISOString()).catch((error) => {
       addToast(mensagemDeErro(error))

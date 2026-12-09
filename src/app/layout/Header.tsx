@@ -29,6 +29,7 @@ export function Header() {
   const online = useOnlineStatus()
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const isAgenda = location.pathname.startsWith('/agenda')
+  const isListView = view === 'list'
 
   const pageTitle = Object.entries(PAGE_TITLES).find(
     ([path]) =>
@@ -63,7 +64,7 @@ export function Header() {
 
         {isAgenda ? (
           <div className="flex shrink-0 items-center gap-1.5">
-            <DateNavigation />
+            {isListView ? null : <DateNavigation />}
             <div className="hidden md:block">
               <ViewSwitcher />
             </div>

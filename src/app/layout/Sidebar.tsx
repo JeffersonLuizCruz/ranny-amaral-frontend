@@ -171,7 +171,7 @@ export function Sidebar({ onNavigate, onClose }: SidebarProps) {
           <p className="px-2 pb-2 text-[10px] leading-relaxed text-muted">
             Atalhos: <span className="font-medium text-ink">N</span> novo ensaio ·{' '}
             <span className="font-medium text-ink">T</span> hoje ·{' '}
-            <span className="font-medium text-ink">M/W/D</span> visualizações
+            <span className="font-medium text-ink">M/W/D/L</span> visualizações
           </p>
         </div>
       </div>

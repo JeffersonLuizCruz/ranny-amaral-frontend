@@ -38,7 +38,12 @@ export function AppShell() {
 
     if (!action && !viewParam) return
 
-    if (viewParam === 'month' || viewParam === 'week' || viewParam === 'day') {
+    if (
+      viewParam === 'month' ||
+      viewParam === 'week' ||
+      viewParam === 'day' ||
+      viewParam === 'list'
+    ) {
       setView(viewParam)
     }
     if (action === 'new') {
