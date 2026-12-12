@@ -47,7 +47,7 @@ interface AppointmentState {
   carregado: boolean
   erro: string | null
   carregarAgendamentos: () => Promise<void>
-  createAppointment: (draft: AgendamentoDraft) => Promise<AgendamentoEnsaio>
+  createAppointment: (draft: AgendamentoDraft, idempotencyKey?: string) => Promise<AgendamentoEnsaio>
   updateAppointment: (id: string, draft: AgendamentoDraft) => Promise<void>
   aplicarRemarcacao: (
     id: string,
@@ -128,9 +128,9 @@ export const useAppointmentStore = create<AppointmentState>()((set, get) => ({
     }
   },
 
-  createAppointment: async (draft) => {
+  createAppointment: async (draft, idempotencyKey) => {
     try {
-      const criado = await criarAgendamento(draft)
+      const criado = await criarAgendamento(draft, idempotencyKey)
       set((state) => ({ appointments: ordenar([...state.appointments, criado]), erro: null }))
       return criado
     } catch (error) {

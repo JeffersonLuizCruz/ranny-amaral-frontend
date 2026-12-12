@@ -60,9 +60,10 @@ async function buildContractForAppointment(
 
 export async function createBookingWithContract(
   draft: AgendamentoDraft,
+  idempotencyKey?: string,
 ): Promise<BookingResult> {
   const appointmentStore = useAppointmentStore.getState()
-  const appointment = await appointmentStore.createAppointment(draft)
+  const appointment = await appointmentStore.createAppointment(draft, idempotencyKey)
 
   try {
     const contract = await buildContractForAppointment(appointment)

@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   CalendarDays,
   Check,
   Clock,
   Images,
+  Loader2,
   MapPin,
   MessageCircle,
   Sparkles,
@@ -53,7 +54,7 @@ interface AppointmentFormProps {
   defaultDate: string
   defaultStartTime: string
   defaultClienteId?: string | null
-  onSubmit: (draft: AgendamentoDraft) => void
+  onSubmit: (draft: AgendamentoDraft) => void | Promise<void>
   onCancel: () => void
   submitDisabled?: boolean
 }
@@ -80,6 +81,8 @@ export function AppointmentForm({
         ),
   )
   const [errors, setErrors] = useState<AppointmentFormErrors>({})
+  const [enviando, setEnviando] = useState(false)
+  const enviandoRef = useRef(false)
   const [entradaValorTouched, setEntradaValorTouched] = useState(Boolean(appointment))
 
   const duration = Number(values.duracaoMinutos)
@@ -261,9 +264,9 @@ export function AppointmentForm({
     )
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (submitDisabled) return
+    if (submitDisabled || enviandoRef.current) return
     const result = validateAppointmentForm(values)
 
     if (!result.draft) {
@@ -271,17 +274,24 @@ export function AppointmentForm({
       return
     }
 
-    onSubmit({
-      ...result.draft,
-      condicoesPacote: pacoteSelecionado
-        ? buildCondicoesPacote(pacoteSelecionado, values.promocaoAplicada)
-        : appointment?.condicoesPacote,
-      pagamentoFinal: appointment?.pagamentoFinal,
-      financeiro: appointment?.financeiro,
-      galeriaId: appointment?.galeriaId,
-      galeria: appointment?.galeria,
-      lembretes: appointment?.lembretes,
-    })
+    enviandoRef.current = true
+    setEnviando(true)
+    try {
+      await onSubmit({
+        ...result.draft,
+        condicoesPacote: pacoteSelecionado
+          ? buildCondicoesPacote(pacoteSelecionado, values.promocaoAplicada)
+          : appointment?.condicoesPacote,
+        pagamentoFinal: appointment?.pagamentoFinal,
+        financeiro: appointment?.financeiro,
+        galeriaId: appointment?.galeriaId,
+        galeria: appointment?.galeria,
+        lembretes: appointment?.lembretes,
+      })
+    } finally {
+      enviandoRef.current = false
+      setEnviando(false)
+    }
   }
 
   return (
@@ -636,12 +646,20 @@ export function AppointmentForm({
       </div>
 
       <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-        <Button variant="ghost" onClick={onCancel}>
+        <Button variant="ghost" onClick={onCancel} disabled={enviando}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={submitDisabled}>
-          <Check className="size-4" />
-          {appointment ? 'Salvar alterações' : 'Criar ensaio'}
+        <Button type="submit" disabled={submitDisabled || enviando}>
+          {enviando ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Check className="size-4" />
+          )}
+          {enviando
+            ? 'Enviando...'
+            : appointment
+              ? 'Salvar alterações'
+              : 'Criar ensaio'}
         </Button>
       </div>
     </form>

@@ -283,8 +283,13 @@ export async function listarAgendaCalendario(
   return dtos.map(toAgendamento)
 }
 
-export async function criarAgendamento(draft: AgendamentoDraft): Promise<AgendamentoEnsaio> {
-  const criado = await http.post<AgendamentoDto>('/agenda', toRequest(draft))
+export async function criarAgendamento(
+  draft: AgendamentoDraft,
+  idempotencyKey?: string,
+): Promise<AgendamentoEnsaio> {
+  const criado = await http.post<AgendamentoDto>('/agenda', toRequest(draft), {
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  })
   const atualizado = await sincronizarEntrada(criado.id, draft.pagamentoEntrada)
   return toAgendamento(atualizado)
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -20,6 +20,13 @@ type AvisoFormulario = {
   mensagem: string
 }
 
+function novaChaveIdempotencia(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID()
+  }
+  return `ag-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
 export function AppointmentDrawer() {
   const navigate = useNavigate()
   const drawer = useAgendaStore((state) => state.drawer)
@@ -37,6 +44,7 @@ export function AppointmentDrawer() {
   const recarregarContrato = useContractStore((state) => state.recarregarContrato)
   const addToast = useToastStore((state) => state.addToast)
   const [aviso, setAviso] = useState<AvisoFormulario | null>(null)
+  const chaveCriacaoRef = useRef<string | null>(null)
 
   const appointment = drawer.appointmentId
     ? appointments.find((item) => item.id === drawer.appointmentId)
@@ -78,6 +86,12 @@ export function AppointmentDrawer() {
   useEffect(() => {
     setAviso(null)
   }, [drawer.appointmentId, drawer.mode])
+
+  useEffect(() => {
+    if (drawer.mode !== 'create') {
+      chaveCriacaoRef.current = null
+    }
+  }, [drawer.mode])
 
   const avisoContrato = (() => {
     if (!contratoDoEnsaio) return null
@@ -162,8 +176,12 @@ export function AppointmentDrawer() {
         return
       }
 
-      const result = await createBookingWithContract(draft)
+      const idempotencyKey =
+        chaveCriacaoRef.current ?? novaChaveIdempotencia()
+      chaveCriacaoRef.current = idempotencyKey
+      const result = await createBookingWithContract(draft, idempotencyKey)
 
+      chaveCriacaoRef.current = null
       setSelectedDate(toDateKey(new Date(draft.dataHoraInicio)))
       navigate('/agenda')
       openAppointmentDrawer(result.appointment.id, 'view')
